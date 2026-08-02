@@ -1,5 +1,7 @@
 # 📬 AI Email Subject & Spam Analyzer (IBM Granite)
 
+🌐 **Live Demo**: [email-subject-generator-with-spam-analysis](https://krrish41.github.io/email-subject-generator-with-spam-analysis/)
+
 Generate compelling, professional email subject lines and instantly analyze your email body for spam characteristics using IBM's Granite foundation model.
 
 ## 🚀 Features
