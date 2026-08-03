@@ -1,2 +1,3 @@
-gradio
+gradio==5.0.1
+huggingface_hub<0.26
 ibm-watson-machine-learning
