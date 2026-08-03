@@ -1,6 +1,6 @@
 ---
 title: Email Subject Generator with Spam Analysis
-sdk: gradio
+sdk: docker
 ---
 
 # AI Email Subject Generator & Spam Analyzer
@@ -18,10 +18,3 @@ Set these as Hugging Face Space Secrets (Settings → Repository Secrets):
 - `IBM_API_KEY` — your IBM watsonx.ai API key
 - `IBM_PROJECT_ID` — your IBM project ID
 - `IBM_REGION` — your IBM Cloud region (default: `us-south`)
-
-## Local Development
-
-```bash
-pip install -r requirements.txt
-python app.py
-```
