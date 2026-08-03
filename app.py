@@ -152,4 +152,4 @@ with gr.Blocks(theme=gr.themes.Soft()) as demo:
         outputs=[subject_output, spam_output]
     )
 
-demo.launch()
+demo.launch(server_name="0.0.0.0")
