@@ -1,7 +1,6 @@
 ---
 title: Email Subject Generator with Spam Analysis
 sdk: gradio
-sdk_version: "5.7.1"
 ---
 
 # AI Email Subject Generator & Spam Analyzer
@@ -10,7 +9,7 @@ Generate catchy email subject lines and check for spam risk using IBM Granite mo
 
 ## Setup
 
-This Space uses Gradio 5.7.1+ and requires IBM Watson Machine Learning credentials.
+This Space requires IBM Watson Machine Learning credentials.
 
 ### Credentials
 
