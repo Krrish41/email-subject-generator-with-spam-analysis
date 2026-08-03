@@ -4,6 +4,20 @@ from ibm_watson_machine_learning import APIClient
 import os
 import re
 
+# --- Compatibility shim for huggingface_hub >= 1.0 ---
+# huggingface_hub v1.0 removed HfFolder, but older Gradio still imports it.
+# This shim restores the import so Gradio's oauth.py doesn't crash.
+import huggingface_hub
+if not hasattr(huggingface_hub, "HfFolder"):
+    class _HfFolder:
+        @staticmethod
+        def get_token():
+            return huggingface_hub.get_token()
+        @staticmethod
+        def save_token(token):
+            huggingface_hub.login(token)
+    huggingface_hub.HfFolder = _HfFolder
+
 # --- Configuration ---
 # Credentials are set as Hugging Face Space Secrets
 # (Settings -> Repository Secrets in the HF Space)
