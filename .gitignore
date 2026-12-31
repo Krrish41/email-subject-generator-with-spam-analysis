@@ -1,0 +1,11 @@
+.env*
+!.env.example
+*.log
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+dist/
+.vercel/
+.DS_Store
+Thumbs.db

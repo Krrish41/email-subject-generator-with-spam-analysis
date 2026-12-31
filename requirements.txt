@@ -1,2 +1,0 @@
-gradio>=5.7.1
-ibm-watson-machine-learning
