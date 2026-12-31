@@ -28,7 +28,7 @@
         <code data-mcp-url>https://email-subject-check.vercel.app/mcp</code>
         <button type="button" data-copy="mcp-url">Copy address</button>
       </div>
-      <p>Then ask, for example: “Write three subject lines for my pottery course and keep the one with the lowest spam score.”</p>
+      <p>Then ask, for example: “Which subject line looks less like spam: Hurry, last seats for Friday, or Two seats left on Friday?” Your app shows a call of <code>compare_subject_lines</code>, and the second line wins: it has 0 points, the first one 20.</p>
     </section>
 
     <section>
@@ -46,15 +46,16 @@
     <section>
       <h2>Claude Code</h2>
       <div>
-        <pre><code data-with-url>claude mcp add --transport http email-subjects https://email-subject-check.vercel.app/mcp</code></pre>
+        <pre><code data-with-url>claude mcp add --scope user --transport http email-subjects https://email-subject-check.vercel.app/mcp</code></pre>
         <button type="button" data-copy="block">Copy command</button>
+        <p>This adds it for all your projects. <code>claude mcp list</code> should then say “Connected”.</p>
       </div>
     </section>
 
     <section>
       <h2>Cursor</h2>
       <div>
-        <p>Put this into <code>.cursor/mcp.json</code> in your project, or into <code>~/.cursor/mcp.json</code> for all projects:</p>
+        <p>Cursor is now called Grok Build, and the file kept its place. Put this into <code>~/.cursor/mcp.json</code> for all projects, or into <code>.cursor/mcp.json</code> in one project:</p>
         <pre><code data-with-url>{
   "mcpServers": {
     "email-subjects": {
@@ -69,12 +70,13 @@
     <section>
       <h2>VS Code</h2>
       <div>
-        <p>Put this into a file called <code>.mcp.json</code> in the main folder of your project. Claude Code reads the same file.</p>
+        <p>With GitHub Copilot, put this into a file called <code>.mcp.json</code> in the main folder of your project. Copilot needs the line with <code>tools</code>. Claude Code skips an entry with that line, so use its command from above there.</p>
         <pre><code data-with-url>{
   "mcpServers": {
     "email-subjects": {
       "type": "http",
-      "url": "https://email-subject-check.vercel.app/mcp"
+      "url": "https://email-subject-check.vercel.app/mcp",
+      "tools": ["*"]
     }
   }
 }</code></pre>
@@ -85,10 +87,11 @@
     <section>
       <h2>On your own computer</h2>
       <div>
-        <p>The four checks also run without this website. You need <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> and Git. For Claude Code:</p>
-        <pre><code>claude mcp add email-subjects -- uvx --from git+https://github.com/Krrish41/email-subject-generator-with-spam-analysis email-subject-mcp</code></pre>
-        <button type="button" data-copy="block">Copy command</button>
-        <p>Nothing leaves your computer then. Writing new lines needs your own model, and the <a href="https://github.com/Krrish41/email-subject-generator-with-spam-analysis#settings">settings</a> are in the README.</p>
+        <p>The four checks also run without this website. You need <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> and Git. The first command downloads the program, the second one adds it to Claude Code:</p>
+        <pre><code>uv tool install git+https://github.com/Krrish41/email-subject-generator-with-spam-analysis
+claude mcp add --scope user email-subjects-local -- email-subject-mcp</code></pre>
+        <button type="button" data-copy="block">Copy commands</button>
+        <p>For Cursor and VS Code, the <a href="https://github.com/Krrish41/email-subject-generator-with-spam-analysis#on-your-own-computer">README</a> has the lines to change. The four checks send nothing over the internet. Writing new lines needs your own model, and the <a href="https://github.com/Krrish41/email-subject-generator-with-spam-analysis#settings">settings</a> are in the README.</p>
       </div>
     </section>
 

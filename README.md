@@ -2,7 +2,7 @@
 
 A website, an API and an MCP server that score how spammy an e-mail subject line looks and let an IBM Granite model write better ones. It is for people who send newsletters or shop mails without a copywriter. It started as the final project of a course on IBM watsonx.
 
-**Live:** https://email-subject-check.vercel.app
+**Live:** <https://email-subject-check.vercel.app>
 
 ![A subject line stands on a wire. The word Hurry costs 20 points, so it is heavy, glows and pulls the wire down](docs/screenshot.jpg)
 
@@ -13,7 +13,7 @@ A website, an API and an MCP server that score how spammy an e-mail subject line
 - Gives the reason and a fix for each of its 17 scoring rules, such as time pressure, prizes, capitals or disguised words like `v1agra`.
 - Adds three hints that cost no points: over 60 characters, a placeholder nobody filled in, a fake `Re:`.
 - Counts spam phrases per 100 words in the text of the e-mail.
-- Writes up to five subject lines with IBM Granite from product, audience, tone and, if you have it, the e-mail text. The text check runs while the model is working. This part needs a model (see [Settings](#settings)). Without one the page says so, and everything else works.
+- Writes up to five subject lines with IBM Granite from product, audience, tone and, if you have it, the e-mail text. The text check runs while the model is working. The live site uses `granite-4.0-h-micro` on Cloudflare. A copy of your own needs a model (see [Settings](#settings)). Without one the page says so, and everything else works.
 - Scores every written line and puts the lowest score first.
 - Offers the same functions as tools for Claude, Claude Code, Cursor and VS Code.
 
@@ -21,21 +21,76 @@ The spam check uses rules only. It needs no key and no model, and the same line 
 
 ## Use it in your AI app
 
-Address of the MCP server (Streamable HTTP, no login): `https://email-subject-check.vercel.app/mcp`
+Address of the MCP server (Streamable HTTP, no login, no key):
 
-For Claude Code:
-
-```bash
-claude mcp add --transport http email-subjects https://email-subject-check.vercel.app/mcp
+```text
+https://email-subject-check.vercel.app/mcp
 ```
 
-To run the check on your own computer, with [uv](https://docs.astral.sh/uv/) and Git installed:
+**Claude on the web, on the phone and on the desktop:** open [Connectors](https://claude.ai/customize/connectors), choose "Add", then "Add custom connector", and paste the address. After "Continue", leave the sign-in method at "No sign-in" and choose "Add". In a chat, switch it on under "+", "Connectors".
+
+**Claude Code:** this adds it for all your projects, and `claude mcp list` should then say "Connected".
 
 ```bash
-claude mcp add email-subjects -- uvx --from git+https://github.com/Krrish41/email-subject-generator-with-spam-analysis email-subject-mcp
+claude mcp add --scope user --transport http email-subjects https://email-subject-check.vercel.app/mcp
 ```
 
-The [connection page](https://email-subject-check.vercel.app/connect.html) has the steps for Claude, Cursor and VS Code. The tools are `score_subject_line`, `compare_subject_lines`, `check_email_text`, `explain_spam_rules` and, if a model is set up, `write_subject_lines`.
+**Cursor**, which is now called Grok Build: put this into `~/.cursor/mcp.json` for all projects, or into `.cursor/mcp.json` in one project.
+
+```json
+{
+  "mcpServers": {
+    "email-subjects": {
+      "url": "https://email-subject-check.vercel.app/mcp"
+    }
+  }
+}
+```
+
+**VS Code** with GitHub Copilot: put this into `.mcp.json` in the main folder of your project. Copilot needs the line with `tools`. Claude Code skips an entry with that line, so use its command from above there.
+
+```json
+{
+  "mcpServers": {
+    "email-subjects": {
+      "type": "http",
+      "url": "https://email-subject-check.vercel.app/mcp",
+      "tools": ["*"]
+    }
+  }
+}
+```
+
+Then ask, for example: "Which subject line looks less like spam: Hurry, last seats for Friday, or Two seats left on Friday?" The app shows a call of `compare_subject_lines`, and the second line wins: it has 0 points, the first one 20.
+
+### On your own computer
+
+You need [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git. The first command downloads the program, the second one adds it to Claude Code:
+
+```bash
+uv tool install git+https://github.com/Krrish41/email-subject-generator-with-spam-analysis
+claude mcp add --scope user email-subjects-local -- email-subject-mcp
+```
+
+In Cursor and VS Code, write this in place of the lines with `type` and `url`:
+
+```text
+"type": "stdio",
+"command": "email-subject-mcp",
+"args": [],
+```
+
+Remove the last comma in Cursor, where no line follows.
+
+### The tools
+
+| Tool | What it does |
+| :--- | :--- |
+| `score_subject_line` | Score, marked words, reasons and fixes for one line |
+| `compare_subject_lines` | Scores 2 to 20 lines, lowest score first |
+| `check_email_text` | Spam phrases per 100 words in the text of an e-mail |
+| `explain_spam_rules` | All rules with their points |
+| `write_subject_lines` | IBM Granite writes up to five lines, and each gets a score. Only there when a model is connected |
 
 ## How good is the spam check?
 
@@ -95,9 +150,11 @@ uv run python scripts/measure_attacks.py corpus http://localhost:8000 --show
 
 ## Run it
 
-You need Python 3.12 or newer and [uv](https://docs.astral.sh/uv/).
+You need Python 3.12 or newer, [uv](https://docs.astral.sh/uv/) and Git.
 
 ```bash
+git clone https://github.com/Krrish41/email-subject-generator-with-spam-analysis
+cd email-subject-generator-with-spam-analysis
 uv sync
 uv run uvicorn email_subjects.api:app
 ```
@@ -106,7 +163,7 @@ Open http://localhost:8000. Or with Docker:
 
 ```bash
 docker build -t email-subjects .
-docker run -p 8000:8000 --env-file .env email-subjects
+docker run -p 8000:8000 email-subjects
 ```
 
 ## The website
@@ -133,7 +190,7 @@ Copy `.env.example` to `.env`. Every value is optional. The first model that ans
 
 IBM no longer hosts Granite 3.2 and 3.3 on watsonx.ai, which the first versions of this project used. The settings stayed the same: greedy decoding and a repetition penalty of 1.1.
 
-Start the server with `uv run --env-file .env uvicorn email_subjects.api:app`, because it does not read `.env` by itself.
+Start the server with `uv run --env-file .env uvicorn email_subjects.api:app`, because it does not read `.env` by itself. With Docker, add `--env-file .env` to `docker run`.
 
 ## API
 
@@ -152,7 +209,7 @@ curl -H "Content-Type: application/json" -d '{"subject":"Hurry, new shoes"}' htt
 | `GET /api/rules` | |
 | `GET /api/status` | |
 
-`/api/write` allows 10 requests a day per visitor and 300 in total. Without the Redis settings from `.env.example`, each running copy of the server counts for itself. The counter keeps a keyed hash of the address for one day, never the address. Subjects and texts are not stored.
+`/api/write` allows 10 requests a day per visitor, the MCP tool `write_subject_lines` 60 per address, and both together 300. Without the Redis settings from `.env.example`, each running copy of the server counts for itself. The counter keeps a keyed hash of the address for one day, never the address. Subjects and texts are not stored.
 
 ## Tests
 

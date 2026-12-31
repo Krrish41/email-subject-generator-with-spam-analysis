@@ -234,5 +234,5 @@ def test_connect_page_shows_the_address_of_its_own_server(page, address):
 
     expect(page.locator("[data-mcp-url]")).to_have_text(f"{address}/mcp")
     expect(page.locator("pre code").first).to_have_text(
-        f"claude mcp add --transport http email-subjects {address}/mcp"
+        f"claude mcp add --scope user --transport http email-subjects {address}/mcp"
     )
