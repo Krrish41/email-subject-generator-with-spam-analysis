@@ -90,6 +90,20 @@ def test_examples_play_until_the_visitor_types(page):
     expect(page.locator("#examples")).to_have_text("Play the examples")
 
 
+def test_first_letters_stay_when_the_visitor_is_faster_than_the_page(page):
+    page.emulate_media(reduced_motion="no-preference")
+    page.goto("/")
+    expect(page.get_by_role("button", name="Stop the examples")).to_be_visible()
+    page.evaluate("""() => {
+        const field = document.getElementById("subject");
+        field.focus();
+        field.value = "Cl";
+        field.setSelectionRange(2, 2);
+    }""")
+    page.keyboard.type("ay")
+    expect(page.get_by_role("textbox", name="Subject")).to_have_value("Clay")
+
+
 def test_only_a_high_score_breaks_the_wire(page):
     page.emulate_media(reduced_motion="no-preference")
     page.goto("/")

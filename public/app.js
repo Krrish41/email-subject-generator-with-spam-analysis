@@ -179,6 +179,7 @@ function count(id) {
 async function setUpScale() {
   const opening = stage.querySelector(".opening");
   const inbox = stage.querySelector(".inbox");
+  const spam = stage.querySelector(".spam");
   const canvas = stage.querySelector("canvas");
   const measureDesk = () => stage.style.setProperty("--desk-height", `${desk.offsetHeight}px`);
   measureDesk();
@@ -192,10 +193,11 @@ async function setUpScale() {
         left: edge,
         right: canvas.clientWidth - edge,
         top: opening.offsetTop + opening.offsetHeight + 8,
-        bottom: canvas.clientHeight - 12,
+        bottom: spam.offsetTop - 4,
       };
     },
     inbox: () => ({ x: inbox.offsetLeft + inbox.offsetWidth / 2, y: inbox.offsetTop + inbox.offsetHeight - 4 }),
+    spamTray: () => ({ left: spam.offsetLeft, right: spam.offsetLeft + spam.offsetWidth, top: spam.offsetTop }),
     onInbox: (where) => where === "inbox" && count("inbox-count"),
     onSpam: () => count("spam-count"),
     onImpact(strength) {
@@ -237,7 +239,9 @@ function setUpExamples() {
   subjectInput.addEventListener("focus", () => {
     if (!examples.isRunning) return;
     takeOver();
-    requestAnimationFrame(() => subjectInput.select());
+    const example = subjectInput.value;
+    // On a busy computer the first letters may be there before this runs.
+    requestAnimationFrame(() => subjectInput.value === example && subjectInput.select());
   });
   subjectInput.addEventListener("input", takeOver);
 }

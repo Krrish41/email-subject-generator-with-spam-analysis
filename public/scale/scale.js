@@ -82,16 +82,22 @@ export class Scale {
   }
 
   /**
-   * `area()` gives the free part of the canvas, `inbox()` the point the letters fly to.
+   * `area()` gives the free part of the canvas, `inbox()` the point the letters fly to, `spamTray()` the box
+   * at the lower edge that the letters of a heap must not hide behind.
    * `onSpam` is called when the wire snaps, `onInbox` when the letters arrive, `onImpact` on hard hits,
    * `onGrab` when the visitor takes a letter, `onBackground` on a click beside the letters.
    */
-  constructor(canvas, letters, { still, area, inbox, onSpam, onInbox, onImpact, onGrab, onBackground }) {
+  constructor(
+    canvas,
+    letters,
+    { still, area, inbox, spamTray, onSpam, onInbox, onImpact, onGrab, onBackground },
+  ) {
     this.canvas = canvas;
     this.letters = letters;
     this.still = still;
     this.area = area;
     this.inbox = inbox;
+    this.spamTray = spamTray;
     this.onSpam = onSpam;
     this.onInbox = onInbox;
     this.onImpact = onImpact;
@@ -428,12 +434,31 @@ export class Scale {
     const { width, height } = this;
     const thick = 200;
     const solid = { isStatic: true, friction: 0.7 };
+    const tray = (this.tray = this.spamTray());
+    const depth = height - tray.top + thick;
     this.walls = [
       Bodies.rectangle(width / 2, height + thick / 2, width + 2 * thick, thick, solid),
       Bodies.rectangle(WALL - thick / 2, 0, thick, height * 4, solid),
       Bodies.rectangle(width - WALL + thick / 2, 0, thick, height * 4, solid),
+      Bodies.rectangle((tray.left + tray.right) / 2, tray.top + depth / 2, tray.right - tray.left, depth, solid),
     ];
     Composite.add(this.engine.world, this.walls);
+  }
+
+  moveHeap() {
+    const { Engine, Body } = window.Matter;
+    Engine.update(this.engine, PHYSICS_STEP);
+    const { width, height, tray, grip } = this;
+    for (const { body } of this.signs) {
+      if (!body || body === grip?.bodyB) continue;
+      const { x, y } = body.position;
+      const isInTray = x > tray.left && x < tray.right && y > tray.top;
+      if (x > 0 && x < width && y < height && !isInTray) continue;
+      // The weight of the others can press a thin letter through the floor. It falls onto the heap again.
+      const top = Math.min(...this.signs.map((sign) => (sign.body && sign.body !== body ? sign.body.bounds.min.y : height)));
+      Body.setPosition(body, { x: clamp(x, WALL + 20, width - WALL - 20), y: top - this.goalSize / 2 });
+      Body.setVelocity(body, { x: 0, y: 0 });
+    }
   }
 
   makeBody(sign, x, y) {
@@ -670,7 +695,7 @@ export class Scale {
     if (this.score >= HIGH_FROM && this.signs.length) {
       for (const row of this.rows) row.wire.mend();
       this.snap();
-      for (let i = 0; i < 260; i += 1) window.Matter.Engine.update(this.engine, PHYSICS_STEP);
+      for (let i = 0; i < 260; i += 1) this.moveHeap();
       for (let i = 0; i < 200; i += 1) for (const { wire } of this.rows) wire.move(1 / 60);
     } else {
       for (let i = 0; i < 150; i += 1) this.moveWires(1 / 60);
@@ -722,7 +747,7 @@ export class Scale {
     if (this.isBroken) {
       this.owed = Math.min(this.owed + seconds * 1000, 3 * PHYSICS_STEP);
       while (this.owed >= PHYSICS_STEP) {
-        window.Matter.Engine.update(this.engine, PHYSICS_STEP);
+        this.moveHeap();
         this.owed -= PHYSICS_STEP;
       }
     } else if (this.breakIn < Infinity) {
