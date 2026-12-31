@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Email subject check: find spam words, write better lines</title>
+  <meta name="description" content="Type an e-mail subject line and see which words look like spam, with points and a fix for each. IBM Granite writes new lines. No account.">
+  <meta property="og:title" content="Email subject check">
+  <meta property="og:description" content="See which words in your subject line look like spam, and let IBM Granite write new ones.">
+  <meta property="og:image" content="https://email-subject-check.vercel.app/preview.png">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="name" href="/">Email subject check</a>
+    <nav aria-label="Main">
+      <a href="#write">Write</a>
+      <a href="#accuracy">Accuracy</a>
+      <a href="/connect.html">Use it in Claude</a>
+      <a href="https://github.com/Krrish41/email-subject-generator-with-spam-analysis">Code</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="intro">
+      <h1>Does your subject line look like spam?</h1>
+      <p>Type it below. Each word that costs points is marked, with the reason and a fix.</p>
+    </section>
+
+    <section class="compose" aria-label="Check a subject line">
+      <form id="check-form" class="sheet">
+        <label class="line">
+          <span>Subject</span>
+          <input id="subject" name="subject" maxlength="300" autocomplete="off" value="FREE gift!!! Act now, limited offer">
+        </label>
+        <label class="text">
+          <span>Text of the e-mail (optional)</span>
+          <textarea id="email-text" name="text" maxlength="10000" rows="9"></textarea>
+        </label>
+      </form>
+
+      <div class="result" aria-live="polite">
+        <p id="check-message" class="hint">Checking the subject line.</p>
+        <div id="subject-result" hidden>
+          <p class="score"><strong id="score"></strong> of 100 points, <span id="risk"></span></p>
+          <p id="marked" class="marked"></p>
+          <ul id="findings" class="findings"></ul>
+        </div>
+        <div id="text-result" class="text-result" hidden>
+          <h2>The text</h2>
+          <p id="text-summary"></p>
+          <ul id="text-findings" class="findings"></ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="write" class="write">
+      <h2>Let IBM Granite write five lines</h2>
+      <p id="write-intro">An AI model writes them, so read them before you send. Every line gets the same check as yours.</p>
+      <form id="write-form">
+        <label>
+          <span>What is the e-mail about?</span>
+          <input name="product" required minlength="3" maxlength="300" placeholder="Evening pottery course, starts 6 March">
+        </label>
+        <label>
+          <span>Who receives it?</span>
+          <input name="audience" maxlength="200" placeholder="Adults who have never tried it">
+        </label>
+        <label>
+          <span>Tone</span>
+          <select name="tone">
+            <option value="plain">Plain</option>
+            <option value="friendly">Friendly</option>
+            <option value="formal">Formal</option>
+            <option value="playful">Playful</option>
+          </select>
+        </label>
+        <button id="write-button" type="submit">Write five lines</button>
+      </form>
+      <p class="hint">If you pasted the e-mail text above, Granite reads its first 3,000 characters too.</p>
+      <div aria-live="polite">
+        <p id="write-message" class="message" hidden></p>
+        <ol id="lines" class="lines"></ol>
+        <p id="written-by" class="hint"></p>
+      </div>
+    </section>
+
+    <section id="accuracy" class="accuracy">
+      <h2>It finds about half of all spam subjects</h2>
+      <p>The rules were tested on 1,674 different subject lines from the public SpamAssassin mail collection. None of them was used to set the points.</p>
+      <table>
+        <thead>
+          <tr><th scope="col">Real mails, 2002 to 2005</th><th scope="col">Subjects</th><th scope="col">Medium or high</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Spam</td><td>790</td><td>47.2%</td></tr>
+          <tr><td>Newsletters and other mass mail</td><td>111</td><td>8.1%</td></tr>
+          <tr><td>Normal mail</td><td>773</td><td>1.7%</td></tr>
+        </tbody>
+      </table>
+      <p>Many of the missed ones sound harmless, such as “Important” or “Your Shipment Status”, and no word list can catch those. The mails are also more than 20 years old, so newer tricks are not in this test.</p>
+      <p>Gmail and Outlook look at the sender, the links and the reactions of readers as well, and they don't publish their rules. A low score here is no promise that your mail reaches the inbox.</p>
+      <p><a href="https://github.com/Krrish41/email-subject-generator-with-spam-analysis/blob/main/scripts/measure_spam.py">Run the test yourself</a></p>
+    </section>
+
+    <section class="mcp">
+      <h2>Use the check inside your AI app</h2>
+      <p>Claude, Claude Code, Cursor and VS Code can call it as a tool. Add this address as an MCP server:</p>
+      <p class="address"><code data-mcp-url>https://email-subject-check.vercel.app/mcp</code> <button type="button" data-copy="mcp-url">Copy address</button></p>
+      <p><a href="/connect.html">Steps for each app</a></p>
+    </section>
+  </main>
+
+  <footer>
+    <p>Your subject and text go to this server for the check and are not stored. If you let Granite write, your input also goes to the host of the model, which is named under the lines.</p>
+    <p>Made by <a href="https://github.com/Krrish41">Krrish Ranjan</a>.</p>
+  </footer>
+</body>
+</html>

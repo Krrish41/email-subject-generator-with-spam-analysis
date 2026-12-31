@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Connect the spam check to Claude, Cursor or VS Code</title>
+  <meta name="description" content="Steps to add the subject line check as an MCP server in Claude, Claude Code, Cursor and VS Code, or to run it on your own computer.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/connect.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="name" href="/">Email subject check</a>
+    <nav aria-label="Main">
+      <a href="/#write">Write</a>
+      <a href="/#accuracy">Accuracy</a>
+      <a href="/connect.html" aria-current="page">Use it in Claude</a>
+      <a href="https://github.com/Krrish41/email-subject-generator-with-spam-analysis">Code</a>
+    </nav>
+  </header>
+
+  <main class="guide">
+    <section>
+      <h1>Use the check in Claude, Cursor or VS Code</h1>
+      <p>These apps can call the check as a tool through MCP, the Model Context Protocol. There is no account and no key. The address is:</p>
+      <p class="address"><code data-mcp-url>https://email-subject-check.vercel.app/mcp</code> <button type="button" data-copy="mcp-url">Copy address</button></p>
+      <p>Then ask, for example: “Write three subject lines for my pottery course and keep the one with the lowest spam score.”</p>
+    </section>
+
+    <section>
+      <h2>Claude on the web, on the phone and on the desktop</h2>
+      <ol>
+        <li>Open <a href="https://claude.ai/customize/connectors">Connectors</a> in Claude and choose “Add”, then “Add custom connector”.</li>
+        <li>Paste the address, choose “Continue”, and leave the sign-in method at “No sign-in”.</li>
+        <li>Choose “Add”. In a chat, switch the connector on under “+”, “Connectors”.</li>
+      </ol>
+      <p class="hint">On Team and Enterprise plans an owner adds it for everybody.</p>
+    </section>
+
+    <section>
+      <h2>Claude Code</h2>
+      <pre><code data-with-url>claude mcp add --transport http email-subjects https://email-subject-check.vercel.app/mcp</code></pre>
+      <button type="button" data-copy="block">Copy command</button>
+    </section>
+
+    <section>
+      <h2>Cursor</h2>
+      <p>Put this into <code>.cursor/mcp.json</code> in your project, or into <code>~/.cursor/mcp.json</code> for all projects:</p>
+      <pre><code data-with-url>{
+  "mcpServers": {
+    "email-subjects": {
+      "url": "https://email-subject-check.vercel.app/mcp"
+    }
+  }
+}</code></pre>
+      <button type="button" data-copy="block">Copy settings</button>
+    </section>
+
+    <section>
+      <h2>VS Code</h2>
+      <p>Put this into a file called <code>.mcp.json</code> in the main folder of your project. Claude Code reads the same file.</p>
+      <pre><code data-with-url>{
+  "mcpServers": {
+    "email-subjects": {
+      "type": "http",
+      "url": "https://email-subject-check.vercel.app/mcp"
+    }
+  }
+}</code></pre>
+      <button type="button" data-copy="block">Copy settings</button>
+    </section>
+
+    <section>
+      <h2>On your own computer</h2>
+      <p>The four checks also run without this website. You need <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> and Git. For Claude Code:</p>
+      <pre><code>claude mcp add email-subjects -- uvx --from git+https://github.com/Krrish41/email-subject-generator-with-spam-analysis email-subject-mcp</code></pre>
+      <button type="button" data-copy="block">Copy command</button>
+      <p>Nothing leaves your computer then. Writing new lines needs your own model, and the <a href="https://github.com/Krrish41/email-subject-generator-with-spam-analysis#settings">settings</a> are in the README.</p>
+    </section>
+
+    <section>
+      <h2>The tools</h2>
+      <table>
+        <thead><tr><th scope="col">Tool</th><th scope="col">What it does</th></tr></thead>
+        <tbody>
+          <tr><td><code>score_subject_line</code></td><td>Score, marked words, reasons and fixes for one line</td></tr>
+          <tr><td><code>compare_subject_lines</code></td><td>Scores 2 to 20 lines, lowest score first</td></tr>
+          <tr><td><code>check_email_text</code></td><td>Spam phrases per 100 words in the text of an e-mail</td></tr>
+          <tr><td><code>explain_spam_rules</code></td><td>All rules with their points</td></tr>
+          <tr><td><code>write_subject_lines</code></td><td>IBM Granite writes up to five lines, and each gets a score. Limited per day</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <footer>
+    <p>What your app sends is used for the check and not stored. <code>write_subject_lines</code> also passes it on to the host of the model.</p>
+    <p>Made by <a href="https://github.com/Krrish41">Krrish Ranjan</a>.</p>
+  </footer>
+</body>
+</html>

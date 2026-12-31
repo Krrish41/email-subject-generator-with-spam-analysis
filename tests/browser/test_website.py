@@ -1,0 +1,133 @@
+# uv run --group browser pytest tests/browser
+# Uses an installed Edge or Chrome: BROWSER_CHANNEL=chrome. The default is msedge.
+import json
+import os
+import socket
+import threading
+import time
+from pathlib import Path
+
+import pytest
+import uvicorn
+from playwright.sync_api import expect, sync_playwright
+
+from email_subjects import api
+from email_subjects.limits import DailyLimit, MemoryCounter
+
+VERCEL = json.loads((Path(__file__).parents[2] / "vercel.json").read_text(encoding="utf-8"))
+HEADERS = {h["key"]: h["value"] for h in VERCEL["headers"][0]["headers"]}
+
+
+class FakeGranite:
+    name = "a test"
+    model = "granite-test"
+
+    async def complete(self, client, messages):
+        return "Clay on Tuesdays\nFree clay, act now!\n<img src=x onerror=alert(1)> for you"
+
+
+@pytest.fixture(scope="module")
+def address():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    api.providers[:] = [FakeGranite()]
+    api.limit = DailyLimit(MemoryCounter(), per_visitor=2, per_mcp_address=2, in_total=99, secret="s")
+    server = uvicorn.Server(uvicorn.Config(api.app, port=port, log_level="error"))
+    thread = threading.Thread(target=server.run)
+    thread.start()
+    while not server.started:
+        time.sleep(0.05)
+    yield f"http://localhost:{port}"
+    server.should_exit = True
+    thread.join()
+
+
+@pytest.fixture(scope="module")
+def browser():
+    with sync_playwright() as p:
+        browser = p.chromium.launch(channel=os.environ.get("BROWSER_CHANNEL", "msedge"))
+        yield browser
+        browser.close()
+
+
+@pytest.fixture
+def page(browser, address):
+    def with_live_headers(route):
+        # The live site gets these headers from Vercel, so the pages have to work under them.
+        response = route.fetch()
+        route.fulfill(response=response, headers={**response.headers, **HEADERS})
+
+    page = browser.new_page(base_url=address, viewport={"width": 360, "height": 740})
+    problems = []
+    page.on("pageerror", lambda error: problems.append(str(error)))
+    page.on("console", lambda m: problems.append(m.text) if "Security" in m.text else None)
+    page.route("**/*", with_live_headers)
+    yield page
+    page.close()
+    assert problems == []
+
+
+def test_words_with_points_are_marked_while_typing(page):
+    page.goto("/")
+    page.get_by_role("textbox", name="Subject").fill("🎁 Hurry, new shoes")
+
+    expect(page.locator("#marked mark")).to_have_text(["Hurry"])
+    expect(page.locator("#score")).to_have_text("20")
+
+
+def test_empty_field_asks_for_a_subject(page):
+    page.goto("/")
+    page.get_by_role("textbox", name="Subject").fill("")
+
+    expect(page.locator("#check-message")).to_have_text("Type a subject line to see its score.")
+    expect(page.locator("#subject-result")).to_be_hidden()
+
+
+def test_written_lines_are_sorted_and_html_from_the_model_stays_text(page):
+    page.goto("/")
+    page.get_by_label("What is the e-mail about?").fill("Pottery course")
+    page.get_by_role("button", name="Write five lines").click()
+
+    expect(page.locator("#lines .subject")).to_have_text(
+        ["Clay on Tuesdays", "<img src=x onerror=alert(1)> for you", "Free clay, act now!"]
+    )
+    expect(page.locator("#written-by")).to_contain_text("granite-test")
+    assert page.locator("#lines img").count() == 0
+
+
+def test_input_stays_when_the_daily_limit_is_reached(page):
+    page.goto("/")
+    page.get_by_label("What is the e-mail about?").fill("Pottery course")
+    for _ in range(2):
+        page.get_by_role("button", name="Write five lines").click()
+        expect(page.get_by_role("button", name="Write five lines")).to_be_enabled()
+
+    expect(page.locator("#write-message")).to_contain_text("used up")
+    expect(page.get_by_label("What is the e-mail about?")).to_have_value("Pottery course")
+
+
+def test_lost_connection_is_named(page):
+    page.goto("/")
+    expect(page.locator("#score")).to_have_text("100")
+    page.route("**/api/score", lambda route: route.abort())
+    page.get_by_role("textbox", name="Subject").fill("New shoes")
+
+    expect(page.locator("#check-message")).to_contain_text("can't be reached")
+
+
+@pytest.mark.parametrize("path", ["/", "/connect.html"])
+def test_nothing_is_wider_than_a_small_phone(page, path):
+    page.goto(path)
+    page.wait_for_load_state("networkidle")
+
+    assert page.evaluate("document.documentElement.scrollWidth") == 360
+
+
+def test_connect_page_shows_the_address_of_its_own_server(page, address):
+    page.goto("/connect.html")
+
+    expect(page.locator("[data-mcp-url]")).to_have_text(f"{address}/mcp")
+    expect(page.locator("pre code").first).to_have_text(
+        f"claude mcp add --transport http email-subjects {address}/mcp"
+    )
