@@ -58,7 +58,8 @@ def page(browser, address):
         response = route.fetch()
         route.fulfill(response=response, headers={**response.headers, **HEADERS})
 
-    page = browser.new_page(base_url=address, viewport={"width": 360, "height": 740})
+    # "Reduce motion" shows the end of each movement at once. The tests of the scene switch it off.
+    page = browser.new_page(base_url=address, viewport={"width": 360, "height": 740}, reduced_motion="reduce")
     problems = []
     page.on("pageerror", lambda error: problems.append(str(error)))
     page.on("console", lambda m: problems.append(m.text) if "Security" in m.text else None)
@@ -74,6 +75,62 @@ def test_words_with_points_are_marked_while_typing(page):
 
     expect(page.locator("#marked mark")).to_have_text(["Hurry"])
     expect(page.locator("#score")).to_have_text("20")
+
+
+def test_examples_play_until_the_visitor_types(page):
+    page.emulate_media(reduced_motion="no-preference")
+    page.goto("/")
+    expect(page.locator("#spam-count")).to_have_text("1")
+    expect(page.locator("#subject")).to_have_value("Your order arrives on Thursday", timeout=15_000)
+
+    page.get_by_role("textbox", name="Subject").fill("New shoes")
+    page.wait_for_timeout(1500)
+
+    expect(page.locator("#subject")).to_have_value("New shoes")
+    expect(page.locator("#examples")).to_have_text("Play the examples")
+
+
+def test_only_a_high_score_breaks_the_wire(page):
+    page.emulate_media(reduced_motion="no-preference")
+    page.goto("/")
+    subject = page.get_by_role("textbox", name="Subject")
+    subject.fill("Last chance: 50% off all shoes")
+    expect(page.locator("#score")).to_have_text("35")
+    broken_before = page.locator("#spam-count").inner_text()
+    page.wait_for_timeout(1500)
+    expect(page.locator("#spam-count")).to_have_text(broken_before)
+
+    subject.fill("Congratulations, you have won $1,000,000")
+
+    expect(page.locator("#score")).to_have_text("45")
+    expect(page.locator("#spam-count")).to_have_text(str(int(broken_before) + 1))
+
+
+def test_clean_line_flies_into_the_inbox(page):
+    page.emulate_media(reduced_motion="no-preference")
+    page.goto("/")
+    subject = page.get_by_role("textbox", name="Subject")
+    subject.fill("New shoes")
+    subject.press("Enter")
+
+    expect(page.locator("#inbox-count")).to_have_text("1")
+
+
+def test_check_works_without_the_scene(page):
+    page.route("**/vendor/*", lambda route: route.abort())
+    page.goto("/")
+    page.get_by_role("textbox", name="Subject").fill("Hurry, new shoes")
+
+    expect(page.locator("#marked mark")).to_have_text(["Hurry"])
+    expect(page.locator(".still")).to_be_visible()
+
+
+def test_page_shows_a_real_answer_of_the_mcp_server(page):
+    page.goto("/")
+    page.locator("#call-again").scroll_into_view_if_needed()
+
+    expect(page.locator("#call-answer")).to_contain_text('"Two seats left on Friday", "score": 0')
+    expect(page.locator("#call-answer")).to_contain_text('"score": 20, "findings": ["Time pressure"]')
 
 
 def test_empty_field_asks_for_a_subject(page):

@@ -1,53 +1,31 @@
+import { ApiError, byId, callApi, element, showRisk, showWeight, wantsStillness } from "/api.js";
+import { showCall } from "/assistant-call.js";
 import { copyOnClick, showOwnAddress } from "/copy.js";
+import { Examples } from "/examples.js";
+import { showMails } from "/scale/mails.js";
+import { Scale } from "/scale/scale.js";
 
-const TYPING_PAUSE_MS = 250;
+const TYPING_PAUSE_MS = 220;
 const WRITE_TIMEOUT_MS = 45_000;
+const REMEMBERED_ANSWERS = 200;
 
-const byId = (id) => document.getElementById(id);
+const stage = byId("stage");
+const desk = byId("check-form");
 const subjectInput = byId("subject");
 const textInput = byId("email-text");
 const checkMessage = byId("check-message");
+const examplesButton = byId("examples");
 const writer = byId("writer");
 const writerStatus = byId("writer-status");
 const writeForm = byId("write-form");
 const writeButton = byId("write-button");
 const writeMessage = byId("write-message");
 
-class ApiError extends Error {}
+let scale = null;
+let examples = null;
+let lastResult = null;
 
-async function callApi(path, body, signal) {
-  let response;
-  try {
-    response = await fetch(path, {
-      method: body ? "POST" : "GET",
-      headers: body ? { "Content-Type": "application/json" } : {},
-      body: body ? JSON.stringify(body) : undefined,
-      signal,
-    });
-  } catch (error) {
-    if (error.name === "AbortError") throw error;
-    if (error.name === "TimeoutError") throw new ApiError("The model took longer than 45 seconds. Your input is still here.");
-    throw new ApiError("The server can't be reached. Check your connection. Your input is still here.");
-  }
-  const answer = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const reason = typeof answer.detail === "string" ? answer.detail : `The server refused the request (HTTP ${response.status}).`;
-    throw new ApiError(reason);
-  }
-  return answer;
-}
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
-function showRisk(node, risk) {
-  node.textContent = `${risk} risk`;
-  node.className = `risk-${risk}`;
-}
+// ------------------------------------------------------------------ results
 
 // The API counts Unicode characters, JavaScript strings count UTF-16 units. An array of characters fits the API.
 function markWords(target, subject, findings) {
@@ -71,25 +49,51 @@ function findingItem(finding, label) {
   const item = element("li");
   const details = element("div");
   const isWholeLine = finding.rule === "all_capitals" || finding.rule === "length";
+  const points = element("span", "points", label);
+  showWeight(points, finding.points * 2.5);
   details.append(
     element("p", "title", isWholeLine ? finding.title : `${finding.title}: ${words}`),
     element("p", "", `${finding.why} ${finding.fix}`),
   );
-  item.append(element("span", "points", label), details);
+  item.append(points, details);
   return item;
 }
 
+const MEANING = {
+  low: (score) => `${score} points, the wire holds. At 45 it snaps.`,
+  medium: (score) => `${score} points, the wire sags. At 45 it snaps.`,
+  high: (score) => `${score} points. The wire snaps at 45.`,
+};
+
+function showScore(score, risk) {
+  byId("score").textContent = score;
+  showWeight(byId("score"), score);
+  showRisk(byId("risk"), risk);
+  stage.dataset.risk = risk;
+  byId("meaning").textContent = MEANING[risk](score);
+}
+
 function showSubject(result) {
-  byId("score").textContent = result.score;
-  showRisk(byId("risk"), result.risk);
+  lastResult = result;
+  showScore(result.score, result.risk);
+  scale?.weigh(result);
   markWords(byId("marked"), result.subject, result.findings);
   byId("findings").replaceChildren(
     ...result.findings.map((finding) => findingItem(finding, `+${finding.points}`)),
     ...result.advice.map((finding) => findingItem(finding, "Tip")),
   );
-  checkMessage.textContent = "No rule fired.";
+  checkMessage.textContent = "Nothing. No rule found a word that costs points.";
   checkMessage.hidden = result.findings.length + result.advice.length > 0;
   byId("subject-result").hidden = false;
+}
+
+function clearSubject() {
+  lastResult = null;
+  showScore(0, "low");
+  scale?.clear();
+  byId("subject-result").hidden = true;
+  checkMessage.textContent = "Type a subject line to see its score.";
+  checkMessage.hidden = false;
 }
 
 function showText(result) {
@@ -105,20 +109,32 @@ function showText(result) {
   byId("text-result").hidden = false;
 }
 
+// ------------------------------------------------------------------ fields
+
 function watchField(input, path, field, show, clear) {
+  const known = new Map();
   let pause;
   let running;
 
   async function check() {
+    clearTimeout(pause);
     running?.abort();
-    if (!input.value.trim()) {
+    running = null;
+    const text = input.value;
+    if (!text.trim()) {
       clear();
+      return;
+    }
+    if (known.has(text)) {
+      show(known.get(text));
       return;
     }
     const current = new AbortController();
     running = current;
     try {
-      const result = await callApi(path, { [field]: input.value }, current.signal);
+      const result = await callApi(path, { [field]: text }, current.signal);
+      if (known.size >= REMEMBERED_ANSWERS) known.clear();
+      known.set(text, result);
       if (running === current) show(result);
     } catch (error) {
       if (error.name === "AbortError") return;
@@ -136,43 +152,138 @@ function watchField(input, path, field, show, clear) {
   return check;
 }
 
-const checkSubject = watchField(subjectInput, "/api/score", "subject", showSubject, () => {
-  byId("subject-result").hidden = true;
-  checkMessage.textContent = "Type a subject line to see its score.";
-  checkMessage.hidden = false;
-});
+const checkSubject = watchField(subjectInput, "/api/score", "subject", showSubject, clearSubject);
 const checkText = watchField(textInput, "/api/check-email", "text", showText, () => {
   byId("text-result").hidden = true;
 });
 
-byId("check-form").addEventListener("submit", (event) => {
+subjectInput.addEventListener("input", () => scale?.write(subjectInput.value));
+
+desk.addEventListener("submit", async (event) => {
   event.preventDefault();
-  checkSubject();
-  checkText();
+  takeOver();
+  await checkSubject();
+  scale?.send();
 });
+
+// ------------------------------------------------------------------ the scene
+
+function count(id) {
+  const number = byId(id);
+  number.textContent = Number(number.textContent) + 1;
+  const tray = number.parentElement;
+  tray.classList.remove("gets-mail");
+  requestAnimationFrame(() => tray.classList.add("gets-mail"));
+}
+
+async function setUpScale() {
+  const opening = stage.querySelector(".opening");
+  const inbox = stage.querySelector(".inbox");
+  const canvas = stage.querySelector("canvas");
+  const measureDesk = () => stage.style.setProperty("--desk-height", `${desk.offsetHeight}px`);
+  measureDesk();
+  new ResizeObserver(measureDesk).observe(desk);
+
+  scale = await Scale.create(canvas, {
+    still: wantsStillness.matches,
+    area() {
+      const edge = parseFloat(getComputedStyle(opening).paddingLeft);
+      return {
+        left: edge,
+        right: canvas.clientWidth - edge,
+        top: opening.offsetTop + opening.offsetHeight + 8,
+        bottom: canvas.clientHeight - 12,
+      };
+    },
+    inbox: () => ({ x: inbox.offsetLeft + inbox.offsetWidth / 2, y: inbox.offsetTop + inbox.offsetHeight - 4 }),
+    onInbox: (where) => where === "inbox" && count("inbox-count"),
+    onSpam: () => count("spam-count"),
+    onImpact(strength) {
+      desk.animate([{ transform: `translateY(${2 + 7 * strength}px)` }, { transform: "none" }], {
+        duration: 260,
+        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+      });
+    },
+    onGrab: takeOver,
+    onBackground: () => subjectInput.focus({ preventScroll: true }),
+  });
+  scale.write(subjectInput.value, true);
+  stage.classList.add("is-ready");
+  wantsStillness.addEventListener("change", () => {
+    examplesButton.hidden = wantsStillness.matches;
+    if (wantsStillness.matches) takeOver();
+    scale.setStill(wantsStillness.matches);
+  });
+}
+
+function setUpExamples() {
+  examples = new Examples({
+    stage,
+    type(text) {
+      subjectInput.value = text;
+      scale.write(text);
+    },
+    async check() {
+      await checkSubject();
+      return lastResult?.risk;
+    },
+    send: () => scale.send(),
+    onEnd: () => {
+      examplesButton.textContent = "Play the examples";
+    },
+  });
+  examplesButton.hidden = wantsStillness.matches;
+  examplesButton.addEventListener("click", () => (examples.isRunning ? takeOver() : play()));
+  subjectInput.addEventListener("focus", () => {
+    if (!examples.isRunning) return;
+    takeOver();
+    requestAnimationFrame(() => subjectInput.select());
+  });
+  subjectInput.addEventListener("input", takeOver);
+}
+
+function play() {
+  examplesButton.textContent = "Stop the examples";
+  examples.start();
+}
+
+/** From here on the field belongs to the visitor. */
+function takeOver() {
+  byId("result").setAttribute("aria-live", "polite");
+  if (!examples?.isRunning) return;
+  examples.stop();
+  checkSubject();
+}
+
+// ------------------------------------------------------------------ writer
 
 function lineItem(result) {
   const item = element("li");
-  const rating = element("span");
+  const rating = element("span", "rating", result.score);
   const risk = element("span");
+  showWeight(rating, result.score);
   showRisk(risk, result.risk);
-  rating.append(`${result.score}, `, risk);
+  rating.append(risk);
+  const subject = element("span", "subject");
+  markWords(subject, result.subject, result.findings);
 
-  const useButton = element("button", "", "See why");
-  useButton.type = "button";
-  useButton.addEventListener("click", () => {
+  const weighButton = element("button", "", "Weigh it");
+  weighButton.type = "button";
+  weighButton.addEventListener("click", () => {
+    takeOver();
     subjectInput.value = result.subject;
+    scale?.write(result.subject);
     checkSubject();
-    subjectInput.focus();
+    subjectInput.focus({ preventScroll: true });
+    stage.scrollIntoView();
   });
   const copyButton = element("button", "", "Copy");
   copyButton.type = "button";
   copyOnClick(copyButton, () => result.subject);
 
   const actions = element("span", "actions");
-  if (result.findings.length + result.advice.length > 0) actions.append(useButton);
-  actions.append(copyButton);
-  item.append(rating, element("span", "subject", result.subject), actions);
+  actions.append(weighButton, copyButton);
+  item.append(rating, subject, actions);
   return item;
 }
 
@@ -220,7 +331,22 @@ async function showWriter() {
   }
 }
 
+// ------------------------------------------------------------------ start
+
 showOwnAddress();
-checkSubject();
-checkText();
 showWriter();
+showMails();
+showCall();
+checkText();
+try {
+  await setUpScale();
+} catch (error) {
+  // The check works without the scene, so the page goes on with the plain line.
+  console.error(error);
+}
+if (scale) setUpExamples();
+if (scale && !wantsStillness.matches && document.activeElement !== subjectInput) {
+  play();
+} else {
+  checkSubject();
+}

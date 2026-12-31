@@ -4,11 +4,12 @@ A website, an API and an MCP server that score how spammy an e-mail subject line
 
 **Live:** https://email-subject-check.vercel.app
 
-![The page marks four spam phrases in a subject line and lists the points, the reason and a fix for each](docs/screenshot.png)
+![A subject line stands on a wire. The word Hurry costs 20 points, so it is heavy, glows and pulls the wire down](docs/screenshot.jpg)
 
 ## What it does
 
 - Scores a subject line from 0 to 100 while you type, and marks the words that cost points.
+- Shows the score as weight: the line stands on a wire, and words with points get heavy and pull it down. From 45 points, which counts as high, the wire snaps and the letters fall into a heap.
 - Gives the reason and a fix for each of its 17 scoring rules, such as time pressure, prizes, capitals or disguised words like `v1agra`.
 - Adds three hints that cost no points: over 60 characters, a placeholder nobody filled in, a fake `Re:`.
 - Counts spam phrases per 100 words in the text of the e-mail.
@@ -107,6 +108,18 @@ Open http://localhost:8000. Or with Docker:
 docker build -t email-subjects .
 docker run -p 8000:8000 --env-file .env email-subjects
 ```
+
+## The website
+
+The pages in `public/` are plain HTML, CSS and JavaScript without a build step, and they load nothing from other servers. The letters are drawn on a canvas from their outlines, so that a word can have any weight between light and heavy. [Matter.js](https://github.com/liabru/matter-js) (MIT) moves the heap. The font is [Science Gothic](https://github.com/googlefonts/science-gothic) (SIL Open Font License). If your system asks for less motion, the page shows still pictures of the same scenes.
+
+Some files are made by scripts:
+
+| Script | Makes |
+| :--- | :--- |
+| `scripts/build_font.py` | The font with fewer characters and axes, and the outlines of the letters |
+| `scripts/build_sky.py` | The sky in three lights |
+| `scripts/measure_spam.py corpus --page` | The result of each of the 1,674 tested mails, one stroke for each on the page |
 
 ## Settings
 

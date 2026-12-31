@@ -6,6 +6,7 @@
   <title>Connect the spam check to Claude, Cursor or VS Code</title>
   <meta name="description" content="Steps to add the subject line check as an MCP server in Claude, Claude Code, Cursor and VS Code, or to run it on your own computer.">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/science-gothic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/styles.css">
   <script type="module" src="/connect.js"></script>
 </head>
@@ -20,46 +21,56 @@
   </header>
 
   <main class="guide">
-    <section>
+    <section class="under-sky">
       <h1>Use the check in Claude, Cursor or VS Code</h1>
-      <p>These apps can call the check as a tool through MCP, the Model Context Protocol. There is no account and no key. The address is:</p>
-      <p class="address"><code data-mcp-url>https://email-subject-check.vercel.app/mcp</code> <button type="button" data-copy="mcp-url">Copy address</button></p>
+      <p>These apps can call the check as a tool through MCP, the Model Context Protocol. There is no account and no key.</p>
+      <div class="address">
+        <code data-mcp-url>https://email-subject-check.vercel.app/mcp</code>
+        <button type="button" data-copy="mcp-url">Copy address</button>
+      </div>
       <p>Then ask, for example: “Write three subject lines for my pottery course and keep the one with the lowest spam score.”</p>
     </section>
 
     <section>
       <h2>Claude on the web, on the phone and on the desktop</h2>
-      <ol>
+      <div>
+        <ol>
         <li>Open <a href="https://claude.ai/customize/connectors">Connectors</a> in Claude and choose “Add”, then “Add custom connector”.</li>
         <li>Paste the address, choose “Continue”, and leave the sign-in method at “No sign-in”.</li>
         <li>Choose “Add”. In a chat, switch the connector on under “+”, “Connectors”.</li>
-      </ol>
-      <p class="hint">On Team and Enterprise plans an owner adds it for everybody.</p>
+        </ol>
+        <p class="hint">On Team and Enterprise plans an owner adds it for everybody.</p>
+      </div>
     </section>
 
     <section>
       <h2>Claude Code</h2>
-      <pre><code data-with-url>claude mcp add --transport http email-subjects https://email-subject-check.vercel.app/mcp</code></pre>
-      <button type="button" data-copy="block">Copy command</button>
+      <div>
+        <pre><code data-with-url>claude mcp add --transport http email-subjects https://email-subject-check.vercel.app/mcp</code></pre>
+        <button type="button" data-copy="block">Copy command</button>
+      </div>
     </section>
 
     <section>
       <h2>Cursor</h2>
-      <p>Put this into <code>.cursor/mcp.json</code> in your project, or into <code>~/.cursor/mcp.json</code> for all projects:</p>
-      <pre><code data-with-url>{
+      <div>
+        <p>Put this into <code>.cursor/mcp.json</code> in your project, or into <code>~/.cursor/mcp.json</code> for all projects:</p>
+        <pre><code data-with-url>{
   "mcpServers": {
     "email-subjects": {
       "url": "https://email-subject-check.vercel.app/mcp"
     }
   }
 }</code></pre>
-      <button type="button" data-copy="block">Copy settings</button>
+        <button type="button" data-copy="block">Copy settings</button>
+      </div>
     </section>
 
     <section>
       <h2>VS Code</h2>
-      <p>Put this into a file called <code>.mcp.json</code> in the main folder of your project. Claude Code reads the same file.</p>
-      <pre><code data-with-url>{
+      <div>
+        <p>Put this into a file called <code>.mcp.json</code> in the main folder of your project. Claude Code reads the same file.</p>
+        <pre><code data-with-url>{
   "mcpServers": {
     "email-subjects": {
       "type": "http",
@@ -67,20 +78,24 @@
     }
   }
 }</code></pre>
-      <button type="button" data-copy="block">Copy settings</button>
+        <button type="button" data-copy="block">Copy settings</button>
+      </div>
     </section>
 
     <section>
       <h2>On your own computer</h2>
-      <p>The four checks also run without this website. You need <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> and Git. For Claude Code:</p>
-      <pre><code>claude mcp add email-subjects -- uvx --from git+https://github.com/Krrish41/email-subject-generator-with-spam-analysis email-subject-mcp</code></pre>
-      <button type="button" data-copy="block">Copy command</button>
-      <p>Nothing leaves your computer then. Writing new lines needs your own model, and the <a href="https://github.com/Krrish41/email-subject-generator-with-spam-analysis#settings">settings</a> are in the README.</p>
+      <div>
+        <p>The four checks also run without this website. You need <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> and Git. For Claude Code:</p>
+        <pre><code>claude mcp add email-subjects -- uvx --from git+https://github.com/Krrish41/email-subject-generator-with-spam-analysis email-subject-mcp</code></pre>
+        <button type="button" data-copy="block">Copy command</button>
+        <p>Nothing leaves your computer then. Writing new lines needs your own model, and the <a href="https://github.com/Krrish41/email-subject-generator-with-spam-analysis#settings">settings</a> are in the README.</p>
+      </div>
     </section>
 
     <section>
       <h2>The tools</h2>
-      <dl class="tools">
+      <div>
+        <dl class="tools">
         <dt><code>score_subject_line</code></dt>
         <dd>Score, marked words, reasons and fixes for one line</dd>
         <dt><code>compare_subject_lines</code></dt>
@@ -91,8 +106,9 @@
         <dd>All rules with their points</dd>
         <dt><code>write_subject_lines</code></dt>
         <dd>IBM Granite writes up to five lines, and each gets a score. Only there when a model is connected, and limited per day</dd>
-      </dl>
-      <p class="hint">What your app sends is used for the check and not stored. <code>write_subject_lines</code> also passes it on to the host of the model.</p>
+        </dl>
+        <p class="hint">What your app sends is used for the check and not stored. <code>write_subject_lines</code> also passes it on to the host of the model.</p>
+      </div>
     </section>
   </main>
 

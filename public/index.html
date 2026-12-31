@@ -7,55 +7,67 @@
   <meta name="description" content="Type an e-mail subject line and see which words look like spam, with points and a fix for each. No account.">
   <meta property="og:title" content="Email subject check">
   <meta property="og:description" content="See which words in your subject line look like spam, with points, the reason and a fix.">
-  <meta property="og:image" content="https://email-subject-check.vercel.app/preview.png">
+  <meta property="og:image" content="https://email-subject-check.vercel.app/preview.jpg">
   <meta property="og:type" content="website">
+  <meta name="theme-color" content="#a9c8d8">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/science-gothic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/styles.css">
+  <script defer src="/vendor/matter-0.20.0.min.js"></script>
   <script type="module" src="/app.js"></script>
 </head>
 <body>
-  <header class="top">
+  <a class="skip" href="#subject">Go to the subject field</a>
+  <header class="top over-sky">
     <a class="name" href="/">Email subject check</a>
     <nav aria-label="Main">
       <a href="#write">Write</a>
       <a href="#accuracy">Accuracy</a>
-      <a href="/connect.html">Use it in Claude</a>
+      <a href="#assistant">Use it in Claude</a>
     </nav>
   </header>
 
   <main>
-    <section class="intro">
-      <h1>Does your subject line look like spam?</h1>
-      <p>Type it below. Each word that costs points is marked, with the reason and a fix.</p>
+    <section id="stage" class="stage" data-risk="low" aria-label="Check a subject line">
+      <div class="sky" aria-hidden="true"><i class="morning"></i><i class="dusk"></i><i class="furnace"></i></div>
+      <p class="still" aria-hidden="true">FREE gift!!! Act now, limited offer</p>
+      <canvas aria-hidden="true"></canvas>
+      <div class="opening">
+        <h1>Does your subject line look like spam?</h1>
+        <p id="meaning">Type it below. Words that cost points get heavy, and at 45 points the wire snaps.</p>
+      </div>
+      <p class="tray inbox" aria-hidden="true">Inbox <span id="inbox-count">0</span></p>
+      <p class="tray spam" aria-hidden="true">Spam <span id="spam-count">0</span></p>
+
+      <form id="check-form" class="desk">
+        <label class="line">
+          <span>Subject</span>
+          <input id="subject" name="subject" maxlength="300" autocomplete="off" enterkeyhint="send" value="FREE gift!!! Act now, limited offer">
+        </label>
+        <p class="score"><strong id="score">?</strong> <span>of 100 points, <span id="risk">not checked</span></span></p>
+        <button id="send" type="submit">Send it</button>
+        <button id="examples" class="quiet" type="button" hidden>Play the examples</button>
+      </form>
     </section>
 
-    <section class="compose" aria-label="Check a subject line">
-      <div>
-        <form id="check-form" class="sheet">
-          <label class="line">
-            <span>Subject</span>
-            <input id="subject" name="subject" maxlength="300" autocomplete="off" value="FREE gift!!! Act now, limited offer">
-          </label>
-          <label class="text">
-            <span>Text of the e-mail (optional)</span>
-            <textarea id="email-text" name="text" maxlength="10000" rows="9"></textarea>
-          </label>
-        </form>
-        <p class="hint">Your subject and text go to this server for the check and are not stored.</p>
-      </div>
-
-      <div class="result" aria-live="polite">
-        <p id="check-message" class="hint">Checking the subject line.</p>
+    <section class="reasons" aria-labelledby="reasons-title">
+      <h2 id="reasons-title">What weighs so much</h2>
+      <div id="result" class="result">
+        <p id="check-message">Checking the subject line.</p>
         <div id="subject-result" hidden>
-          <p class="score"><strong id="score"></strong> of 100 points, <span id="risk"></span></p>
           <p id="marked" class="marked"></p>
           <ul id="findings" class="findings"></ul>
         </div>
+      </div>
+
+      <div class="body-text">
+        <label for="email-text">Check the text of the e-mail, too</label>
+        <textarea id="email-text" name="text" maxlength="10000" rows="5" form="check-form" placeholder="Paste it here"></textarea>
         <div id="text-result" class="text-result" hidden>
-          <h2>The text</h2>
           <p id="text-summary"></p>
           <ul id="text-findings" class="findings"></ul>
         </div>
+        <p class="hint">Your subject and text go to this server for the check and are not stored.</p>
       </div>
     </section>
 
@@ -63,8 +75,8 @@
       <h2>Let IBM Granite write five lines</h2>
       <p id="writer-status" role="status">Checking whether a model is connected.</p>
       <div id="writer" hidden>
-        <p>An AI model writes them, so read them before you send. Every line gets the same check as yours.</p>
         <form id="write-form">
+          <p>An AI model writes them, so read them before you send. Every line goes on the same scale as yours.</p>
           <label>
             <span>What is the e-mail about?</span>
             <input name="product" required minlength="3" maxlength="300" placeholder="Evening pottery course, starts 6 March">
@@ -83,9 +95,9 @@
             </select>
           </label>
           <button id="write-button" type="submit">Write five lines</button>
+          <p class="hint">If you pasted the e-mail text above, Granite reads its first 3,000 characters too. All of this goes to the host of the model, which is named under the lines.</p>
         </form>
-        <p class="hint">If you pasted the e-mail text above, Granite reads its first 3,000 characters too. All of this goes to the host of the model, which is named under the lines.</p>
-        <div aria-live="polite">
+        <div class="written" aria-live="polite">
           <p id="write-message" class="message" hidden></p>
           <ol id="lines" class="lines"></ol>
           <p id="written-by" class="hint"></p>
@@ -95,27 +107,64 @@
 
     <section id="accuracy" class="accuracy">
       <h2>It finds about half of all spam subjects</h2>
-      <p>The rules were tested on 1,674 different subject lines from the public SpamAssassin mail collection. None of them was used to set the points.</p>
-      <table>
-        <thead>
-          <tr><th scope="col">Real mails, 2002 to 2005</th><th scope="col">Subjects</th><th scope="col">Medium or high</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>Spam</td><td>790</td><td>47.2%</td></tr>
-          <tr><td>Newsletters and other mass mail</td><td>111</td><td>8.1%</td></tr>
-          <tr><td>Normal mail</td><td>773</td><td>1.7%</td></tr>
-        </tbody>
-      </table>
-      <p>Many of the missed ones sound harmless, such as “Important” or “Your Shipment Status”, and no word list can catch those. The mails are also more than 20 years old, so newer tricks are not in this test.</p>
-      <p>Gmail and Outlook look at the sender, the links and the reactions of readers as well, and they don't publish their rules. A low score here is no promise that your mail reaches the inbox.</p>
-      <p><a class="link" href="https://github.com/Krrish41/email-subject-generator-with-spam-analysis/blob/main/scripts/measure_spam.py">Run the test yourself</a></p>
+      <p class="lead">Each stroke is one real mail from the public SpamAssassin collection, 1,674 in all. The ones that fall got a medium or high score. None of them was used to set the points.</p>
+      <div class="mails">
+        <div class="group">
+          <h3>790 spam mails</h3>
+          <p>47.2% fall</p>
+          <canvas data-mails="spam" aria-hidden="true"></canvas>
+        </div>
+        <div class="group">
+          <h3>111 newsletters and other mass mails</h3>
+          <p>8.1% fall</p>
+          <canvas data-mails="newsletters" aria-hidden="true"></canvas>
+        </div>
+        <div class="group">
+          <h3>773 normal mails</h3>
+          <p>1.7% fall</p>
+          <canvas data-mails="normal mail" aria-hidden="true"></canvas>
+        </div>
+      </div>
+      <div class="limits">
+        <p>Many of the missed ones sound harmless, such as “Important” or “Your Shipment Status”, and no word list can catch those. The mails are from 2002 to 2005, so newer tricks are not in this test.</p>
+        <p>Gmail and Outlook look at the sender, the links and the reactions of readers as well, and they don't publish their rules. A low score here is no promise that your mail reaches the inbox.</p>
+        <p><a class="link" href="https://github.com/Krrish41/email-subject-generator-with-spam-analysis/blob/main/scripts/measure_spam.py">Run the test yourself</a></p>
+      </div>
     </section>
 
-    <section class="mcp">
-      <h2>Use the check inside your AI app</h2>
-      <p>Claude, Claude Code, Cursor and VS Code can call it as a tool. Add this address as an MCP server:</p>
-      <p class="address"><code data-mcp-url>https://email-subject-check.vercel.app/mcp</code> <button type="button" data-copy="mcp-url">Copy address</button></p>
-      <p><a class="link" href="/connect.html">Steps for each app</a></p>
+    <section id="assistant" class="assistant over-sky">
+      <h2>Your assistant can ask the scale itself</h2>
+      <div class="talk">
+        <div class="said you">
+          <h3>You, in Claude</h3>
+          <p>Which one should I send?<br>“Hurry, last seats for Friday”<br>“Two seats left on Friday”</p>
+        </div>
+        <div class="request">
+          <h3>Claude asks this server</h3>
+          <pre><code id="call-request">compare_subject_lines</code></pre>
+        </div>
+        <canvas id="call-wire" aria-hidden="true"></canvas>
+        <div class="answer">
+          <h3>The server answers</h3>
+          <pre><code id="call-answer"></code></pre>
+          <p id="call-status" role="status">The call has not run yet.</p>
+          <button id="call-again" class="quiet" type="button">Send the call</button>
+        </div>
+        <div class="said claude">
+          <h3>Claude</h3>
+          <p>The second one, with 0 points. <mark>“Hurry”</mark> costs the first one 20 points, because pressure is typical for junk mail.</p>
+          <p class="hint">You and Claude are an example here. The call is real, your browser sends it to this server.</p>
+        </div>
+      </div>
+
+      <div class="address">
+        <p>Add this address as an MCP server in Claude, Claude Code, Cursor or VS Code:</p>
+        <code data-mcp-url>https://email-subject-check.vercel.app/mcp</code>
+        <div class="actions">
+          <button type="button" data-copy="mcp-url">Copy address</button>
+          <a class="link" href="/connect.html">Steps for each app</a>
+        </div>
+      </div>
     </section>
   </main>
 
