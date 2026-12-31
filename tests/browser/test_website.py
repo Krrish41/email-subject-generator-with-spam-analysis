@@ -84,6 +84,15 @@ def test_empty_field_asks_for_a_subject(page):
     expect(page.locator("#subject-result")).to_be_hidden()
 
 
+def test_page_without_a_model_says_so_and_still_checks(page, monkeypatch):
+    monkeypatch.setattr(api, "providers", [])
+    page.goto("/")
+
+    expect(page.locator("#writer-status")).to_contain_text("isn't connected to a model yet")
+    expect(page.locator("#write-form")).to_be_hidden()
+    expect(page.locator("#score")).to_have_text("100")
+
+
 def test_written_lines_are_sorted_and_html_from_the_model_stays_text(page):
     page.goto("/")
     page.get_by_label("What is the e-mail about?").fill("Pottery course")
@@ -122,6 +131,20 @@ def test_nothing_is_wider_than_a_small_phone(page, path):
     page.wait_for_load_state("networkidle")
 
     assert page.evaluate("document.documentElement.scrollWidth") == 360
+
+
+@pytest.mark.parametrize("path", ["/", "/connect.html", "/nothing-here"])
+def test_everything_to_tap_is_large_enough_for_a_finger(page, path):
+    page.goto(path)
+    page.wait_for_load_state("networkidle")
+
+    heights = page.eval_on_selector_all(
+        "button, input, select, textarea, nav a, .name, .link",
+        """nodes => nodes.filter(n => n.checkVisibility())
+            .map(n => [n.textContent.trim() || n.name, n.offsetHeight])""",
+    )
+    assert len(heights) >= 5
+    assert [entry for entry in heights if entry[1] < 44] == []
 
 
 def test_connect_page_shows_the_address_of_its_own_server(page, address):

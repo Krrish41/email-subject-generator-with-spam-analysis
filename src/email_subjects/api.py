@@ -9,10 +9,11 @@ from typing import Annotated
 
 import httpx
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import BaseModel, Field
+from starlette.exceptions import HTTPException
 
 from email_subjects.limits import LimitReached, limit_from_environment
 from email_subjects.mcp_server import Comparison, RuleBook, Subject, create_server, rule_book
@@ -38,6 +39,7 @@ log = logging.getLogger(__name__)
 ON_VERCEL = os.environ.get("VERCEL") == "1"
 MAX_BODY_BYTES = 64 * 1024
 WEBSITE = Path(__file__).parents[2] / "public"
+NOT_FOUND_PAGE = Path(__file__).with_name("404.html").read_text(encoding="utf-8")
 
 providers = providers_from_environment()
 limit = limit_from_environment()
@@ -136,6 +138,14 @@ async def limit_reached(request: Request, error: LimitReached) -> JSONResponse:
 @app.exception_handler(WriterUnavailable)
 async def writer_unavailable(request: Request, error: WriterUnavailable) -> JSONResponse:
     return JSONResponse({"detail": str(error)}, status_code=503)
+
+
+# Vercel sends every address that is not in public/ to this app.
+@app.exception_handler(404)
+async def not_found(request: Request, error: HTTPException) -> Response:
+    if request.url.path.startswith(("/api", "/mcp")):
+        return JSONResponse({"detail": error.detail}, status_code=404)
+    return HTMLResponse(NOT_FOUND_PAGE, status_code=404)
 
 
 @app.get("/api/status")

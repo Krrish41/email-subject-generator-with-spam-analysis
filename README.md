@@ -12,7 +12,7 @@ A website, an API and an MCP server that score how spammy an e-mail subject line
 - Gives the reason and a fix for each of its 17 scoring rules, such as time pressure, prizes, capitals or disguised words like `v1agra`.
 - Adds three hints that cost no points: over 60 characters, a placeholder nobody filled in, a fake `Re:`.
 - Counts spam phrases per 100 words in the text of the e-mail.
-- Writes up to five subject lines with IBM Granite from product, audience, tone and, if you have it, the e-mail text. The text check runs while the model is working.
+- Writes up to five subject lines with IBM Granite from product, audience, tone and, if you have it, the e-mail text. The text check runs while the model is working. This part needs a model (see [Settings](#settings)). Without one the page says so, and everything else works.
 - Scores every written line and puts the lowest score first.
 - Offers the same functions as tools for Claude, Claude Code, Cursor and VS Code.
 

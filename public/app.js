@@ -7,6 +7,8 @@ const byId = (id) => document.getElementById(id);
 const subjectInput = byId("subject");
 const textInput = byId("email-text");
 const checkMessage = byId("check-message");
+const writer = byId("writer");
+const writerStatus = byId("writer-status");
 const writeForm = byId("write-form");
 const writeButton = byId("write-button");
 const writeMessage = byId("write-message");
@@ -206,18 +208,19 @@ writeForm.addEventListener("submit", async (event) => {
   }
 });
 
-async function showWriterStatus() {
+async function showWriter() {
   try {
     const status = await callApi("/api/status");
-    if (status.writer_available) return;
-    writeButton.disabled = true;
-    showWriteMessage("No Granite model is connected to this server right now. The check above works without it.");
+    writer.hidden = !status.writer_available;
+    writerStatus.hidden = status.writer_available;
+    writerStatus.textContent = "The writer isn't connected to a model yet. The spam check works without it.";
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
+    writerStatus.textContent = error.message;
   }
 }
 
 showOwnAddress();
 checkSubject();
 checkText();
-showWriterStatus();
+showWriter();

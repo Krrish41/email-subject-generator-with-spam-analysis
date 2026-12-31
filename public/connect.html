@@ -16,7 +16,6 @@
       <a href="/#write">Write</a>
       <a href="/#accuracy">Accuracy</a>
       <a href="/connect.html" aria-current="page">Use it in Claude</a>
-      <a href="https://github.com/Krrish41/email-subject-generator-with-spam-analysis">Code</a>
     </nav>
   </header>
 
@@ -81,22 +80,24 @@
 
     <section>
       <h2>The tools</h2>
-      <table>
-        <thead><tr><th scope="col">Tool</th><th scope="col">What it does</th></tr></thead>
-        <tbody>
-          <tr><td><code>score_subject_line</code></td><td>Score, marked words, reasons and fixes for one line</td></tr>
-          <tr><td><code>compare_subject_lines</code></td><td>Scores 2 to 20 lines, lowest score first</td></tr>
-          <tr><td><code>check_email_text</code></td><td>Spam phrases per 100 words in the text of an e-mail</td></tr>
-          <tr><td><code>explain_spam_rules</code></td><td>All rules with their points</td></tr>
-          <tr><td><code>write_subject_lines</code></td><td>IBM Granite writes up to five lines, and each gets a score. Limited per day</td></tr>
-        </tbody>
-      </table>
+      <dl class="tools">
+        <dt><code>score_subject_line</code></dt>
+        <dd>Score, marked words, reasons and fixes for one line</dd>
+        <dt><code>compare_subject_lines</code></dt>
+        <dd>Scores 2 to 20 lines, lowest score first</dd>
+        <dt><code>check_email_text</code></dt>
+        <dd>Spam phrases per 100 words in the text of an e-mail</dd>
+        <dt><code>explain_spam_rules</code></dt>
+        <dd>All rules with their points</dd>
+        <dt><code>write_subject_lines</code></dt>
+        <dd>IBM Granite writes up to five lines, and each gets a score. Only there when a model is connected, and limited per day</dd>
+      </dl>
+      <p class="hint">What your app sends is used for the check and not stored. <code>write_subject_lines</code> also passes it on to the host of the model.</p>
     </section>
   </main>
 
   <footer>
-    <p>What your app sends is used for the check and not stored. <code>write_subject_lines</code> also passes it on to the host of the model.</p>
-    <p>Made by <a href="https://github.com/Krrish41">Krrish Ranjan</a>.</p>
+    <p>Email subject check. <a class="link" href="https://github.com/Krrish41/email-subject-generator-with-spam-analysis">Code on GitHub</a></p>
   </footer>
 </body>
 </html>

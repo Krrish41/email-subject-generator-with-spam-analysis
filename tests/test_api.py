@@ -133,6 +133,15 @@ def test_visitor_cannot_get_a_new_limit_with_a_faked_address(client, granite):
     assert codes == [200, 200, 429]
 
 
+def test_unknown_page_is_html_and_unknown_api_path_is_json(client):
+    page = client.get("/nothing-here")
+    path = client.get("/api/nothing-here")
+
+    assert (page.status_code, path.status_code) == (404, 404)
+    assert "This page doesn't exist" in page.text
+    assert path.json() == {"detail": "Not Found"}
+
+
 def test_mcp_answers_without_a_session(client):
     answer = client.post("/mcp", json=INITIALIZE, headers=MCP_HEADERS)
 
