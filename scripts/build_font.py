@@ -25,9 +25,18 @@ SIGNS = "–—‘’‚“”„†•…‰‹›€₹™−✓"  # noqa: RUF
 LETTERS = [*range(0x20, 0x7F), *range(0xA1, 0x180), *map(ord, SIGNS)]
 
 
+def open_font(source: str) -> TTFont:
+    """The font with its slashed zero as the only zero. The plain one looks like an empty checkbox."""
+    font = TTFont(source)
+    for table in font["cmap"].tables:
+        if ord("0") in table.cmap:
+            table.cmap[ord("0")] = "zero.zero"
+    return font
+
+
 def write_text_font(source: str) -> None:
     font = instantiateVariableFont(
-        TTFont(source), {"CTRS": 0, "slnt": 0, "wght": (300, 900), "wdth": (88, 150)}
+        open_font(source), {"CTRS": 0, "slnt": 0, "wght": (300, 900), "wdth": (88, 150)}
     )
     options = subset.Options(flavor="woff2", layout_features=["kern", "tnum", "liga", "ccmp", "mark"])
     subsetter = subset.Subsetter(options)
@@ -37,7 +46,7 @@ def write_text_font(source: str) -> None:
 
 
 def outlines(source: str, place: dict) -> tuple[TTFont, dict]:
-    font = instantiateVariableFont(TTFont(source), place)
+    font = instantiateVariableFont(open_font(source), place)
     glyphs = font.getGlyphSet()
     names = font.getBestCmap()
     found = {}
