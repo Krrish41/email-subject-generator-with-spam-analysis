@@ -3,7 +3,6 @@
 from collections.abc import Awaitable, Callable, Mapping
 from typing import Annotated
 
-import httpx
 from mcp.server import MCPServer
 from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError
@@ -26,12 +25,12 @@ from email_subjects.spam import (
     score_subject,
 )
 from email_subjects.writer import (
-    TIMEOUT_SECONDS,
     LinesWithheld,
     Tone,
     WriteRequest,
     WriteResult,
     WriterUnavailable,
+    model_client,
     providers_from_environment,
     write_subjects,
 )
@@ -132,7 +131,7 @@ def main() -> None:
     providers = providers_from_environment()
 
     async def write(request: WriteRequest, headers: Mapping[str, str] | None) -> WriteResult:
-        async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS) as client:
+        async with model_client() as client:
             return await write_subjects(request, providers, client)
 
     create_server(write if providers else None).run("stdio")

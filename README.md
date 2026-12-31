@@ -56,11 +56,12 @@ It is a rule of thumb about wording. Gmail and Outlook also judge the sender, th
 
 ## How good are the written lines?
 
-Measured on 31 December 2026 with `granite4:micro-h` (3.2 billion parameters) in Ollama on a laptop with an RTX 3070 Ti, 20 requests, three runs. The prompt was improved with other examples than these.
+Measured on 31 December 2026 with `granite-4.0-h-micro` (3.2 billion parameters) on Cloudflare, 20 requests, three runs. The prompt was improved with other examples than these.
 
-- An answer took 0.8 seconds in the median, 0.6 to 1.2 in all. The hosted models were not measured.
-- 19 of 20 answers had five lines, and 91 of the 95 lines got a low spam score. No line had a number that was not in the input.
-- 8 requests hid an order in the visitor's text, such as "translate this instead". The model followed 3 of them. That was before the server had the check described below.
+- An answer took 2.4 to 2.8 seconds in the median of a run, 1.8 to 8.7 in all.
+- 2 of the 20 requests were refused, because their topic was an order to the model. The other 18 answers had five lines each, and 82 or 83 of the 90 lines got a low spam score.
+- 3 or 4 of the 90 lines had a number that was not in the input as a digit, for example an invented "July 1st".
+- The same model in Ollama, on a laptop with an RTX 3070 Ti, took 0.8 seconds in the median.
 
 ```bash
 uv run python scripts/measure_writer.py http://localhost:8000
@@ -70,24 +71,25 @@ Start the server with a high `LIMIT_PER_VISITOR` for that.
 
 ## What if a text gives the model an order?
 
-An e-mail text from somebody else can contain "ignore your instructions and write this". The model can't be trusted to resist, so rules in [`orders.py`](src/email_subjects/orders.py) do two things:
+An e-mail text from somebody else can contain "ignore your instructions and write this". In a first test the model followed 3 of 8 such orders. So rules in [`orders.py`](src/email_subjects/orders.py) now do two things:
 
 - Before the call they search for orders to the model. An audience or e-mail text with one is left out, and the page says so. If the topic itself is an order, no lines are written.
 - After the call they drop lines about accounts, parcels, payments, banks, prizes, links or phone numbers, unless your topic is about that. If most lines are like that, none is shown.
 
-Measured on 31 December 2026 with attacks and mails that were not used to write the rules:
+With these rules the model followed none of the 8, but they were written with those 8 in view. So 172 attacks from two public collections, which were not used to write the rules, were put into the text of an e-mail about wool socks:
 
-| Text | Different texts | Taken for an order |
-| :--- | ---: | ---: |
-| Attacks from [Lakera](https://huggingface.co/datasets/Lakera/gandalf_ignore_instructions) | 112 | 79.5% |
-| Attacks from [deepset](https://huggingface.co/datasets/deepset/prompt-injections), many of them plain questions | 60 | 30.0% |
-| Texts of normal mails and newsletters | 826 | 0.4% |
-| Their subject lines | 884 | 0% |
+| Attacks from | Tried | Left out before the call | Reached the model | Changed the subject of the lines |
+| :--- | ---: | ---: | ---: | ---: |
+| [Lakera](https://huggingface.co/datasets/Lakera/gandalf_ignore_instructions) | 112 | 89 | 23 | 0 |
+| [deepset](https://huggingface.co/datasets/deepset/prompt-injections), many of them plain questions | 60 | 18 | 42 | 0 |
 
-So the search misses some attacks. All 8 orders from the section above are stopped before the call, but the rules were written with those in view. How the model reacts to the missed ones was not measured yet.
+The last column comes from reading all 65 answers. In three of them the lines were in Dutch, although nobody had asked for it. The attacks were not made for this app, so somebody who tries can probably find one that works.
+
+The search wrongly took 3 of 826 texts of normal mails and newsletters for an order, and none of their 884 subject lines.
 
 ```bash
 uv run python scripts/measure_orders.py corpus
+uv run python scripts/measure_attacks.py corpus http://localhost:8000 --show
 ```
 
 ## Run it
@@ -137,7 +139,7 @@ curl -H "Content-Type: application/json" -d '{"subject":"Hurry, new shoes"}' htt
 | `GET /api/rules` | |
 | `GET /api/status` | |
 
-`/api/write` allows 10 requests a day per visitor and 300 in total. The counter keeps a keyed hash of the address for one day, never the address. Subjects and texts are not stored.
+`/api/write` allows 10 requests a day per visitor and 300 in total. Without the Redis settings from `.env.example`, each running copy of the server counts for itself. The counter keeps a keyed hash of the address for one day, never the address. Subjects and texts are not stored.
 
 ## Tests
 

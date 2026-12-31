@@ -11,14 +11,19 @@ from typing import Literal, Protocol
 import httpx
 from pydantic import BaseModel, Field
 
+from email_subjects.limits import ALL_USED_UP, LimitReached
 from email_subjects.orders import find_order, is_foreign
 from email_subjects.spam import EmailCheck, SubjectScore, check_email, compare_subjects
 
 log = logging.getLogger(__name__)
+# httpx logs every address it calls, and Cloudflare's holds the number of the account.
+logging.getLogger("httpx").setLevel(logging.WARNING)
 
 TIMEOUT_SECONDS = 20
 # Ollama loads the model on the first request and starts over if that request is cancelled.
 OLLAMA_TIMEOUT_SECONDS = 120
+# Cloudflare's error number for "the free neurons of today are used up"
+CLOUDFLARE_USED_UP = "3036"
 MAX_NEW_TOKENS = 160
 REPETITION_PENALTY = 1.1
 # The model reads the start of a long e-mail only, to save free tokens. The spam check reads all of it.
@@ -201,6 +206,11 @@ class Ollama:
         return response.json()["message"]["content"]
 
 
+def model_client() -> httpx.AsyncClient:
+    # A connection that fails is tried once more. A request that was sent is never repeated.
+    return httpx.AsyncClient(timeout=TIMEOUT_SECONDS, transport=httpx.AsyncHTTPTransport(retries=1))
+
+
 def providers_from_environment() -> list[Provider]:
     env = os.environ
     providers: list[Provider] = []
@@ -260,11 +270,13 @@ def parse_subjects(answer: str) -> list[str]:
 async def _ask_model(
     client: httpx.AsyncClient, providers: list[Provider], messages: list[Message]
 ) -> tuple[Provider, list[str]]:
+    is_used_up = False
     for provider in providers:
         try:
             subjects = parse_subjects(await provider.complete(client, messages))
         except httpx.HTTPStatusError as error:
             log.warning("%s answered with HTTP %s", provider.name, error.response.status_code)
+            is_used_up = error.response.status_code == 429 and CLOUDFLARE_USED_UP in error.response.text
         except httpx.TransportError as error:
             log.warning("%s could not be reached: %s", provider.name, type(error).__name__)
         except (KeyError, IndexError, ValueError) as error:
@@ -273,6 +285,8 @@ async def _ask_model(
             if subjects:
                 return provider, subjects
             log.warning("%s returned no usable subject line", provider.name)
+    if is_used_up:
+        raise LimitReached(ALL_USED_UP)
     raise WriterUnavailable("No Granite model is available at the moment. The spam check still works.")
 
 

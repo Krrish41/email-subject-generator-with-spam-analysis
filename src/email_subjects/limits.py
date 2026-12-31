@@ -12,6 +12,12 @@ import httpx
 DAY = 24 * 60 * 60
 
 
+ALL_USED_UP = (
+    "All model requests for today are used up. "
+    "The count starts again at 00:00 UTC. The spam check has no such limit."
+)
+
+
 class LimitReached(Exception):
     pass
 
@@ -72,10 +78,7 @@ class DailyLimit:
                 "The count starts again at 00:00 UTC. The spam check has no such limit."
             )
         if await self._counter.add(f"subjects:{today}:all") > self._in_total:
-            raise LimitReached(
-                "All model requests for today are used up. "
-                "The count starts again at 00:00 UTC. The spam check has no such limit."
-            )
+            raise LimitReached(ALL_USED_UP)
 
 
 def limit_from_environment() -> DailyLimit:

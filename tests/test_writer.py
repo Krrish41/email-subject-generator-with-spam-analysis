@@ -4,6 +4,7 @@ import json
 import httpx
 import pytest
 
+from email_subjects.limits import LimitReached
 from email_subjects.writer import (
     Cloudflare,
     LinesWithheld,
@@ -100,6 +101,22 @@ def test_second_provider_answers_when_the_free_tokens_of_the_first_are_used_up()
 def test_useless_answers_end_in_a_clear_error(answer):
     with pytest.raises(WriterUnavailable):
         run(COURSE, [Ollama("http://localhost:11434", "granite4:micro")], lambda request: answer)
+
+
+def test_used_up_free_amount_is_named_like_the_own_limit():
+    def network(request):
+        return httpx.Response(429, json={"errors": [{"code": 3036, "message": "daily free allocation"}]})
+
+    with pytest.raises(LimitReached, match="00:00 UTC"):
+        run(COURSE, [cloudflare()], network)
+
+
+def test_busy_host_is_not_called_used_up():
+    def network(request):
+        return httpx.Response(429, json={"errors": [{"code": 3040, "message": "Capacity exceeded"}]})
+
+    with pytest.raises(WriterUnavailable):
+        run(COURSE, [cloudflare()], network)
 
 
 def test_single_english_words_are_dropped_and_japanese_lines_stay():

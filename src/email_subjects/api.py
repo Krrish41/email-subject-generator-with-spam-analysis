@@ -26,11 +26,11 @@ from email_subjects.spam import (
     score_subject,
 )
 from email_subjects.writer import (
-    TIMEOUT_SECONDS,
     LinesWithheld,
     WriteRequest,
     WriteResult,
     WriterUnavailable,
+    model_client,
     providers_from_environment,
     write_subjects,
 )
@@ -78,7 +78,7 @@ async def _write(request: WriteRequest, address: str, by_mcp: bool = False) -> W
         raise WriterUnavailable(
             "The daily limit can't be checked right now. The spam check still works."
         ) from error
-    async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS) as client:
+    async with model_client() as client:
         return await write_subjects(request, providers, client)
 
 
