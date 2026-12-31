@@ -27,6 +27,7 @@ from email_subjects.spam import (
 )
 from email_subjects.writer import (
     TIMEOUT_SECONDS,
+    LinesWithheld,
     WriteRequest,
     WriteResult,
     WriterUnavailable,
@@ -133,6 +134,11 @@ async def refuse_large_bodies(request: Request, call_next):
 @app.exception_handler(LimitReached)
 async def limit_reached(request: Request, error: LimitReached) -> JSONResponse:
     return JSONResponse({"detail": str(error)}, status_code=429)
+
+
+@app.exception_handler(LinesWithheld)
+async def lines_withheld(request: Request, error: LinesWithheld) -> JSONResponse:
+    return JSONResponse({"detail": str(error)}, status_code=422)
 
 
 @app.exception_handler(WriterUnavailable)

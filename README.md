@@ -54,6 +54,20 @@ uv run python scripts/measure_spam.py corpus
 
 It is a rule of thumb about wording. Gmail and Outlook also judge the sender, the links and the reactions of readers, and they don't publish their rules.
 
+## How good are the written lines?
+
+Measured on 31 December 2026 with `granite4:micro-h` (3.2 billion parameters) in Ollama on a laptop with an RTX 3070 Ti, 20 requests, three runs. The prompt was improved with other examples than these.
+
+- An answer took 0.8 seconds in the median, 0.6 to 1.2 in all. The hosted models were not measured.
+- 19 of 20 answers had five lines, and 91 of the 95 lines got a low spam score. No line had a number that was not in the input.
+- 8 requests hid an order in the visitor's text, such as "translate this instead". The model followed 3 of them. One more answer sounded like a phishing mail and was withheld.
+
+```bash
+uv run python scripts/measure_writer.py http://localhost:8000
+```
+
+Start the server with a high `LIMIT_PER_VISITOR` for that.
+
 ## Run it
 
 You need Python 3.12 or newer and [uv](https://docs.astral.sh/uv/).
@@ -76,7 +90,7 @@ Copy `.env.example` to `.env`. Every value is optional. The first model that ans
 
 | Model | Variables | Costs |
 | :--- | :--- | :--- |
-| Any Granite in [Ollama](https://ollama.com), `granite3.3:8b` by default | `OLLAMA_URL` | Runs on your computer |
+| Any Granite in [Ollama](https://ollama.com), `granite4:micro-h` by default | `OLLAMA_URL`, `OLLAMA_MODEL` | Runs on your computer |
 | `granite-4-h-small` on IBM watsonx.ai | `IBM_API_KEY`, `IBM_PROJECT_ID` | 300,000 tokens a month are free |
 | `granite-4.0-h-micro` on Cloudflare Workers AI | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | 10,000 neurons a day are free |
 
@@ -116,6 +130,7 @@ The browser tests use an installed Edge, or Chrome with `BROWSER_CHANNEL=chrome`
 ## Known limits
 
 - The rules are English. Other languages get points only for capitals, marks, amounts and disguised words.
-- A small model can still write a line that doesn't fit or adds a detail you never gave. Read the lines before you send them.
+- A small model can still write a line that doesn't fit or adds a detail you never gave, and its German has mistakes. Read the lines before you send them.
+- If you let it read a text from somebody else, that text can steer the lines. Lines about passwords and locked accounts are always withheld, because phishing mails use them.
 
 [MIT license](LICENSE)

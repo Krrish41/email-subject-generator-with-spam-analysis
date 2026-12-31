@@ -27,6 +27,7 @@ from email_subjects.spam import (
 )
 from email_subjects.writer import (
     TIMEOUT_SECONDS,
+    LinesWithheld,
     Tone,
     WriteRequest,
     WriteResult,
@@ -120,7 +121,7 @@ def create_server(write: Writer | None) -> MCPServer:
             request = WriteRequest(product=product, audience=audience, tone=tone, email_text=email_text)
             try:
                 return await write(request, ctx.headers)
-            except (LimitReached, WriterUnavailable) as error:
+            except (LimitReached, LinesWithheld, WriterUnavailable) as error:
                 raise ToolError(str(error)) from error
 
     return server

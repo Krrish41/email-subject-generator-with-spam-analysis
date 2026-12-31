@@ -460,7 +460,10 @@ _RULES = [
             fix="Fill it in, or test the e-mail with your sending tool.",
             examples=["{{first_name}}", "[Name]"],
         ),
-        _pattern(r"\{\{.*?\}\}|\*\|.*?\|\*|%%\w+%%|(?i:\[(?:first ?|last ?|your ?)?name\])"),
+        # Limited lengths, or thousands of open braces would each be searched to the end of the text.
+        _pattern(
+            r"\{\{[^{}]{1,80}\}\}|\*\|[^|]{1,80}\|\*|%%\w{1,80}%%|(?i:\[(?:first ?|last ?|your ?)?name\])"
+        ),
     ),
     _Rule(
         Rule(

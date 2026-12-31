@@ -119,11 +119,13 @@ def test_examples_of_every_rule_trigger_that_rule():
 
 
 @pytest.mark.parametrize(
-    "text", ["a " * 5000, "f r e " * 1600, "$" * 10_000, "{{" * 5000, "lose a b c " * 900, "!?" * 5000]
+    "text",
+    ["a " * 5000, "f r e " * 1600, "$" * 10_000, "{{" * 5000, "*|a" * 3333, "lose a b c " * 900, "!?" * 5000],
 )
 def test_hostile_long_text_is_checked_quickly(text):
-    started = time.perf_counter()
+    # Processor time, so a busy computer doesn't change the result.
+    started = time.process_time()
     check_email(text)
     score_subject(text)
 
-    assert time.perf_counter() - started < 1
+    assert time.process_time() - started < 0.25
