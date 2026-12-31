@@ -37,7 +37,7 @@ build-backend = "hatchling.build"
 packages = ["src/email_subjects"]
 
 [tool.vercel]
-entrypoint = "email_subjects.api:app"
+entrypoint = "src.email_subjects.api:app"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
