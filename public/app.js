@@ -197,7 +197,7 @@ writeForm.addEventListener("submit", async (event) => {
       },
       AbortSignal.timeout(WRITE_TIMEOUT_MS),
     );
-    showWriteMessage("");
+    showWriteMessage(result.notes.join(" "));
     byId("lines").replaceChildren(...result.subjects.map(lineItem));
     byId("written-by").textContent = `Written by ${result.model} on ${result.provider} in ${result.seconds} seconds.`;
   } catch (error) {

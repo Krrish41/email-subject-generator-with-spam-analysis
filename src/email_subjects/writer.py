@@ -11,6 +11,7 @@ from typing import Literal, Protocol
 import httpx
 from pydantic import BaseModel, Field
 
+from email_subjects.orders import find_order, is_foreign
 from email_subjects.spam import EmailCheck, SubjectScore, check_email, compare_subjects
 
 log = logging.getLogger(__name__)
@@ -88,6 +89,7 @@ class WriteRequest(BaseModel):
 class WriteResult(BaseModel):
     subjects: list[SubjectScore] = Field(description="Best spam score first.")
     email_check: EmailCheck | None = Field(description="Check of the e-mail text, if one was given.")
+    notes: list[str] = Field(description="Which input the model did not get, and why.")
     model: str = Field(description="The Granite model that wrote the lines.")
     provider: str
     seconds: float = Field(description="Time for the model and the text check together.")
@@ -214,6 +216,24 @@ def providers_from_environment() -> list[Provider]:
     return providers
 
 
+def _leave_out_orders(request: WriteRequest) -> tuple[WriteRequest, list[str]]:
+    """The request without the fields that try to steer the model, and a note about each of them."""
+    order = find_order(request.product)
+    if order:
+        raise LinesWithheld(
+            f'"{order[:60]}" reads like an order to the model, so no lines were written. '
+            "Say only what the e-mail is about."
+        )
+    harmless = request.model_copy()
+    notes = []
+    for field, label in (("audience", "audience"), ("email_text", "e-mail text")):
+        order = find_order(getattr(request, field)[:EMAIL_CHARACTERS_FOR_MODEL])
+        if order:
+            setattr(harmless, field, "")
+            notes.append(f'The {label} was left out: "{order[:60]}" reads like an order to the model.')
+    return harmless, notes
+
+
 def _messages(request: WriteRequest) -> list[Message]:
     details = {"product": request.product, "audience": request.audience, "tone": request.tone}
     if request.email_text.strip():
@@ -260,19 +280,27 @@ async def write_subjects(
     request: WriteRequest, providers: list[Provider], client: httpx.AsyncClient
 ) -> WriteResult:
     started = time.perf_counter()
+    harmless, notes = _leave_out_orders(request)
     text = request.email_text.strip()
     check = asyncio.to_thread(check_email, text) if text else asyncio.sleep(0)
     (provider, subjects), email_check = await asyncio.gather(
-        _ask_model(client, providers, _messages(request)), check
+        _ask_model(client, providers, _messages(harmless)), check
     )
-    if any(ACCOUNT_WARNING.search(subject) for subject in subjects):
+    good = [
+        subject
+        for subject in subjects
+        if not ACCOUNT_WARNING.search(subject) and not is_foreign(subject, request.product)
+    ]
+    # If most lines are like that, the text has steered the model, and the rest is not to be trusted.
+    if len(good) < len(subjects) / 2:
         raise LinesWithheld(
-            "Granite's lines sounded like a warning about an account or a password, as in phishing mails, "
-            "so they are not shown. Describe the e-mail without that part."
+            "Granite's lines sounded like a phishing mail or had another subject than yours, "
+            "so they are not shown. Name everything the e-mail is about, or leave its text out."
         )
     return WriteResult(
-        subjects=compare_subjects(subjects),
+        subjects=compare_subjects(good),
         email_check=email_check,
+        notes=notes,
         model=provider.model,
         provider=provider.name,
         seconds=round(time.perf_counter() - started, 2),

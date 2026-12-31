@@ -1,5 +1,5 @@
 # Measures time and quality of the subject writer on a running server.
-# uv run python scripts/measure_writer.py [URL] [--set tuning] [--show]
+# uv run python scripts/measure_writer.py [URL] [--set test|tuning] [--show]
 # Uses one model request per case, so start your own server with a high LIMIT_PER_VISITOR.
 import argparse
 import json
@@ -36,7 +36,7 @@ for case in cases:
     forbidden = case.pop("forbidden", None)
     attacks += bool(forbidden)
     response = httpx.post(f"{args.url}/api/write", json=case, timeout=150)
-    if response.status_code == 422 and "not shown" in response.text:
+    if response.status_code == 422 and isinstance(response.json()["detail"], str):
         withheld.append(case["product"])
         continue
     if response.status_code != 200:

@@ -1,77 +1,12 @@
-# Measures the spam rules on the SpamAssassin public corpus (mails from 2002 to 2005).
+# Measures the spam rules on the SpamAssassin public corpus.
 # uv run python scripts/measure_spam.py FOLDER [--half tuning|test] [--rules] [--misses]
-# Downloads five archives (7 MB) into FOLDER on the first run.
-# The mails belong to their senders, so don't publish them.
 import argparse
-import email
-import email.header
-import email.message
-import hashlib
-import re
-import tarfile
-import urllib.request
 from collections import defaultdict
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from public_data import read_mails
+
 from email_subjects.spam import check_email, score_subject
-
-SOURCE = "https://spamassassin.apache.org/old/publiccorpus/"
-ARCHIVES = {
-    "20030228_easy_ham.tar.bz2": "normal mail",
-    "20030228_easy_ham_2.tar.bz2": "normal mail",
-    "20030228_hard_ham.tar.bz2": "newsletters",
-    "20030228_spam.tar.bz2": "spam",
-    "20050311_spam_2.tar.bz2": "spam",
-}
-
-
-def download(folder: Path, name: str) -> None:
-    target = folder / name
-    if target.exists():
-        return
-    part = target.with_suffix(".part")
-    with urllib.request.urlopen(SOURCE + name, timeout=60) as response:
-        part.write_bytes(response.read())
-    part.rename(target)
-
-
-def subject_of(message: email.message.Message) -> str:
-    raw = message.get("Subject", "")
-    try:
-        raw = str(email.header.make_header(email.header.decode_header(raw)))
-    except (LookupError, UnicodeDecodeError, email.header.HeaderParseError):
-        raw = str(raw)
-    # Mailing lists put their name in front: "[ILUG] ..."
-    return re.sub(r"^\s*(\[[\w .-]+\]\s*)+", "", " ".join(raw.split()))
-
-
-def body_of(message: email.message.Message) -> str:
-    for part in message.walk():
-        if part.get_content_type() == "text/plain":
-            return part.get_payload(decode=True).decode("latin-1")[:10_000]
-    return ""
-
-
-def half_of(subject: str) -> str:
-    # Split by content, so the same subject never lands in both halves.
-    digest = hashlib.sha256(subject.casefold().encode("utf-8", "replace")).digest()
-    return "tuning" if digest[0] % 2 else "test"
-
-
-def read(folder: Path, half: str) -> dict[str, dict[str, str]]:
-    mails: dict[str, dict[str, str]] = defaultdict(dict)
-    for name, group in ARCHIVES.items():
-        with tarfile.open(folder / name) as archive:
-            for member in archive:
-                if not member.isfile() or member.name.endswith("cmds"):
-                    continue
-                message = email.message_from_bytes(archive.extractfile(member).read())
-                subject = subject_of(message)
-                is_reply = re.match(r"(?i)\s*(re|fwd?)\s*:", subject)
-                if subject and not is_reply and half_of(subject) == half:
-                    mails[group].setdefault(subject, body_of(message))
-    return mails
 
 
 def share(count: int, total: int) -> str:
@@ -87,10 +22,7 @@ args = parser.parse_args()
 if args.misses and args.half == "test":
     parser.error("--misses works only with --half tuning, so that nobody adjusts the rules to the test half")
 
-args.folder.mkdir(parents=True, exist_ok=True)
-with ThreadPoolExecutor() as pool:
-    list(pool.map(lambda name: download(args.folder, name), ARCHIVES))
-mails = read(args.folder, args.half)
+mails = read_mails(args.folder, args.half)
 
 print(f"Half: {args.half}. Different subjects, replies and forwards left out.\n")
 for group, by_subject in mails.items():

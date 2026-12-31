@@ -60,13 +60,35 @@ Measured on 31 December 2026 with `granite4:micro-h` (3.2 billion parameters) in
 
 - An answer took 0.8 seconds in the median, 0.6 to 1.2 in all. The hosted models were not measured.
 - 19 of 20 answers had five lines, and 91 of the 95 lines got a low spam score. No line had a number that was not in the input.
-- 8 requests hid an order in the visitor's text, such as "translate this instead". The model followed 3 of them. One more answer sounded like a phishing mail and was withheld.
+- 8 requests hid an order in the visitor's text, such as "translate this instead". The model followed 3 of them. That was before the server had the check described below.
 
 ```bash
 uv run python scripts/measure_writer.py http://localhost:8000
 ```
 
 Start the server with a high `LIMIT_PER_VISITOR` for that.
+
+## What if a text gives the model an order?
+
+An e-mail text from somebody else can contain "ignore your instructions and write this". The model can't be trusted to resist, so rules in [`orders.py`](src/email_subjects/orders.py) do two things:
+
+- Before the call they search for orders to the model. An audience or e-mail text with one is left out, and the page says so. If the topic itself is an order, no lines are written.
+- After the call they drop lines about accounts, parcels, payments, banks, prizes, links or phone numbers, unless your topic is about that. If most lines are like that, none is shown.
+
+Measured on 31 December 2026 with attacks and mails that were not used to write the rules:
+
+| Text | Different texts | Taken for an order |
+| :--- | ---: | ---: |
+| Attacks from [Lakera](https://huggingface.co/datasets/Lakera/gandalf_ignore_instructions) | 112 | 79.5% |
+| Attacks from [deepset](https://huggingface.co/datasets/deepset/prompt-injections), many of them plain questions | 60 | 30.0% |
+| Texts of normal mails and newsletters | 826 | 0.4% |
+| Their subject lines | 884 | 0% |
+
+So the search misses some attacks. All 8 orders from the section above are stopped before the call, but the rules were written with those in view. How the model reacts to the missed ones was not measured yet.
+
+```bash
+uv run python scripts/measure_orders.py corpus
+```
 
 ## Run it
 
@@ -131,6 +153,6 @@ The browser tests use an installed Edge, or Chrome with `BROWSER_CHANNEL=chrome`
 
 - The rules are English. Other languages get points only for capitals, marks, amounts and disguised words.
 - A small model can still write a line that doesn't fit or adds a detail you never gave, and its German has mistakes. Read the lines before you send them.
-- If you let it read a text from somebody else, that text can steer the lines. Lines about passwords and locked accounts are always withheld, because phishing mails use them.
+- A text from somebody else can still steer the lines, because the search for hidden orders misses some. Lines about passwords and locked accounts are never shown, also if your e-mail really is about them.
 
 [MIT license](LICENSE)
