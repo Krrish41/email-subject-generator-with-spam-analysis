@@ -82,7 +82,7 @@ Copy `.env.example` to `.env`. Every value is optional. The first model that ans
 
 IBM no longer hosts Granite 3.2 and 3.3 on watsonx.ai, which the first versions of this project used. The settings stayed the same: greedy decoding and a repetition penalty of 1.1.
 
-`uvicorn` does not read `.env` by itself, so start it with `--env-file .env`.
+Start the server with `uv run --env-file .env uvicorn email_subjects.api:app`, because it does not read `.env` by itself.
 
 ## API
 
