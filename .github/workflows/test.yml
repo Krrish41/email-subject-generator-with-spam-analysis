@@ -1,0 +1,47 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.12", "3.15"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          python-version: ${{ matrix.python }}
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest
+
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+      - run: uv run --locked --group browser pytest tests/browser
+        env:
+          BROWSER_CHANNEL: chrome
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t email-subjects .
+      - run: docker run -d --name email-subjects -p 8000:8000 email-subjects
+      - run: curl --fail --retry 10 --retry-connrefused --retry-delay 1 http://localhost:8000/api/status
+      - run: |
+          curl --fail http://localhost:8000/ | grep "Does your subject line look like spam?"
+          curl --fail -H "Content-Type: application/json" -d '{"subject":"Hurry"}' http://localhost:8000/api/score | grep '"score":20'
+      - if: failure()
+        run: docker logs email-subjects
