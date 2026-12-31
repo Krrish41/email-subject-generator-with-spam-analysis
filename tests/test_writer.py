@@ -101,6 +101,18 @@ def test_useless_answers_end_in_a_clear_error(answer):
         run(COURSE, [Ollama("http://localhost:11434", "granite4:micro")], lambda request: answer)
 
 
+def test_ollama_gets_time_to_load_the_model_on_the_first_request():
+    limits = []
+
+    def network(request):
+        limits.append(request.extensions["timeout"]["read"])
+        return httpx.Response(200, json={"message": {"content": "Clay on Tuesdays"}})
+
+    run(COURSE, [Ollama("http://localhost:11434", "granite4:micro")], network)
+
+    assert limits == [120]
+
+
 def test_no_connection_ends_in_a_clear_error():
     def network(request):
         raise httpx.ConnectError("refused")

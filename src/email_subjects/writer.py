@@ -16,6 +16,8 @@ from email_subjects.spam import EmailCheck, SubjectScore, check_email, compare_s
 log = logging.getLogger(__name__)
 
 TIMEOUT_SECONDS = 20
+# Ollama loads the model on the first request and starts over if that request is cancelled.
+OLLAMA_TIMEOUT_SECONDS = 120
 MAX_NEW_TOKENS = 160
 REPETITION_PENALTY = 1.1
 # The model reads the start of a long e-mail only, to save free tokens. The spam check reads all of it.
@@ -154,6 +156,7 @@ class Ollama:
     async def complete(self, client: httpx.AsyncClient, messages: list[Message]) -> str:
         response = await client.post(
             self._url,
+            timeout=OLLAMA_TIMEOUT_SECONDS,
             json={
                 "model": self.model,
                 "messages": messages,
