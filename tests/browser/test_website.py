@@ -371,6 +371,15 @@ def test_nothing_is_wider_than_a_small_phone(page, path):
 
 
 @pytest.mark.parametrize("path", ["/", "/connect.html", "/nothing-here"])
+def test_page_ends_with_its_last_section_and_no_bar_follows(page, path):
+    page.goto(path)
+    last = page.locator("main > section:last-child")
+    expect(last.get_by_role("link", name="Code on GitHub")).to_be_visible()
+    end = last.evaluate("section => Math.round(section.getBoundingClientRect().bottom + scrollY)")
+    assert end == page.evaluate("document.documentElement.scrollHeight")
+
+
+@pytest.mark.parametrize("path", ["/", "/connect.html", "/nothing-here"])
 def test_everything_to_tap_is_large_enough_for_a_finger(page, path):
     page.goto(path)
     page.wait_for_load_state("networkidle")

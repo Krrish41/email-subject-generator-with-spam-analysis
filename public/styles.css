@@ -1000,10 +1000,39 @@ mark {
   background: #fff;
 }
 
+/* The last link stands on the ground of its section, as far from the end of the page as from the sides. */
+main > section:has(> footer):not(.stage) {
+  padding-bottom: var(--edge);
+}
+
 footer {
-  padding: 1rem var(--edge) 1.5rem;
-  color: #d5e2e7;
-  background: var(--color-night);
+  grid-column: 1 / -1;
+  margin-top: clamp(2rem, 5vw, 4rem);
+}
+
+footer .link {
+  text-decoration: none;
+  transition: color 0.15s;
+}
+
+footer .link:hover {
+  color: var(--color-iron-dark);
+}
+
+footer .link:focus-visible {
+  outline-color: var(--color-iron-dark);
+}
+
+.assistant footer .link {
+  color: #c4d5dc;
+}
+
+.assistant footer .link:hover {
+  color: #fff;
+}
+
+.assistant footer .link:focus-visible {
+  outline-color: #fff;
 }
 
 @media (max-width: 56rem) {
@@ -1071,7 +1100,14 @@ main > .under-sky:not(.stage) {
 }
 
 .not-found {
-  min-height: calc(100vh - 7.5rem);
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100svh;
+}
+
+.not-found footer {
+  margin-top: auto;
 }
 
 .guide > section:not(.under-sky) {
@@ -1083,6 +1119,10 @@ main > .under-sky:not(.stage) {
 
 .guide > section + section:not(.under-sky) {
   border-top: 1px solid var(--color-line);
+}
+
+.guide > section:has(> footer):not(.under-sky) {
+  padding-bottom: var(--edge);
 }
 
 .guide section h2 {
