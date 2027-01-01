@@ -235,8 +235,7 @@ nav a {
   text-decoration: none;
 }
 
-nav a:hover,
-nav a[aria-current] {
+nav a:hover {
   text-decoration: underline;
 }
 
@@ -1141,10 +1140,6 @@ main > .under-sky:not(.stage) {
   justify-content: flex-start;
   gap: 0 1.5rem;
   margin-top: 1.25rem;
-}
-
-.apps a {
-  text-decoration: underline;
 }
 
 .guide section {
