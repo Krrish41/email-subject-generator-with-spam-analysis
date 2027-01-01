@@ -149,8 +149,7 @@ nav a {
 /* ------------------------------------------------------------------ fields and buttons */
 
 input,
-textarea,
-select {
+textarea {
   width: 100%;
   min-height: var(--target);
   padding: 0.6rem 0.75rem;
@@ -655,10 +654,84 @@ mark {
   align-content: start;
 }
 
-#write-form label span {
+#write-form > label span,
+#write-form legend {
   display: block;
   margin-bottom: 0.35rem;
+  padding: 0;
   font-weight: 600;
+}
+
+#write-form fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  container-type: inline-size;
+}
+
+/* One field with all four tones in it. The chosen one is as dark and heavy as a pressed button. */
+.tones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+  padding: 3px;
+  background: #fff;
+  border: 1px solid var(--color-field);
+  border-radius: var(--radius);
+}
+
+@container (min-width: 24rem) {
+  .tones {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.tones label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: var(--target);
+}
+
+/* Above the next tone, so that the focus ring is whole. */
+.tones label:focus-within {
+  z-index: 1;
+}
+
+/* The radio button itself fills its place, so its focus ring and its tap area are the whole place. */
+.tones input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  appearance: none;
+  border: 0;
+  border-radius: 2px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.18s;
+}
+
+.tones input:checked {
+  background: var(--color-text);
+  border: 2px solid var(--color-text);
+}
+
+.tones span {
+  position: relative;
+  pointer-events: none;
+  transition: font-weight 0.18s var(--settle), color 0.18s;
+}
+
+.tones input:hover + span {
+  font-weight: 600;
+}
+
+.tones input:checked + span {
+  color: #fff;
+  font-weight: 800;
 }
 
 #write-button {

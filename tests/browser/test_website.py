@@ -176,6 +176,34 @@ def test_written_lines_are_sorted_and_html_from_the_model_stays_text(page):
     assert page.locator("#lines img").count() == 0
 
 
+def test_tone_is_chosen_by_click_or_arrow_key_and_sent(page):
+    sent = []
+
+    def write(route):
+        sent.append(route.request.post_data_json["tone"])
+        route.fulfill(json={"subjects": [], "notes": [], "model": "m", "provider": "p", "seconds": 1})
+
+    page.goto("/")
+    page.route("**/api/write", write)
+    page.get_by_label("What is the e-mail about?").fill("Pottery course")
+    tones = page.get_by_role("group", name="Tone")
+    send = page.get_by_role("button", name="Write five lines")
+    expect(tones.get_by_role("radio")).to_have_count(4)
+    expect(tones.get_by_role("radio", name="Plain")).to_be_checked()
+
+    for choose in (
+        lambda: None,
+        lambda: tones.get_by_role("radio", name="Formal").click(),
+        lambda: page.keyboard.press("ArrowRight"),
+    ):
+        choose()
+        send.click()
+        expect(send).to_be_enabled()
+        tones.get_by_role("radio", checked=True).focus()
+
+    assert sent == ["plain", "formal", "playful"]
+
+
 def test_page_says_that_a_text_with_an_order_was_left_out(page, monkeypatch):
     monkeypatch.setattr(api, "limit", DailyLimit(MemoryCounter(), 9, 9, 9, secret="s"))
     page.goto("/")
@@ -221,7 +249,7 @@ def test_everything_to_tap_is_large_enough_for_a_finger(page, path):
     page.wait_for_load_state("networkidle")
 
     heights = page.eval_on_selector_all(
-        "button, input, select, textarea, nav a, .name, .link",
+        "button, input, textarea, nav a, .name, .link",
         """nodes => nodes.filter(n => n.checkVisibility())
             .map(n => [n.textContent.trim() || n.name, n.offsetHeight])""",
     )

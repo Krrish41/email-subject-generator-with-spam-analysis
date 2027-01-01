@@ -85,15 +85,15 @@
             <span>Who receives it?</span>
             <input name="audience" maxlength="200" placeholder="Adults who have never tried it">
           </label>
-          <label>
-            <span>Tone</span>
-            <select name="tone">
-              <option value="plain">Plain</option>
-              <option value="friendly">Friendly</option>
-              <option value="formal">Formal</option>
-              <option value="playful">Playful</option>
-            </select>
-          </label>
+          <fieldset>
+            <legend>Tone</legend>
+            <div class="tones">
+              <label><input type="radio" name="tone" value="plain" checked><span>Plain</span></label>
+              <label><input type="radio" name="tone" value="friendly"><span>Friendly</span></label>
+              <label><input type="radio" name="tone" value="formal"><span>Formal</span></label>
+              <label><input type="radio" name="tone" value="playful"><span>Playful</span></label>
+            </div>
+          </fieldset>
           <button id="write-button" type="submit">Write five lines</button>
           <p class="hint">If you pasted the e-mail text above, Granite reads its first 3,000 characters too. All of this goes to the host of the model, which is named under the lines.</p>
         </form>
