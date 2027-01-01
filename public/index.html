@@ -23,7 +23,7 @@
     <nav aria-label="Main">
       <a href="#write">Write</a>
       <a href="#accuracy">Accuracy</a>
-      <a href="#assistant">Use it in Claude</a>
+      <a href="#assistant">Use it in any AI app</a>
     </nav>
   </header>
 
@@ -136,11 +136,11 @@
       <h2>Your assistant can ask the scale itself</h2>
       <div class="talk">
         <div class="said you">
-          <h3>You, in Claude</h3>
+          <h3>You, in your AI app</h3>
           <p>Which one should I send?<br>“Hurry, last seats for Friday”<br>“Two seats left on Friday”</p>
         </div>
         <div class="request">
-          <h3>Claude asks this server</h3>
+          <h3>Your assistant asks this server</h3>
           <pre><code id="call-request">compare_subject_lines</code></pre>
         </div>
         <canvas id="call-wire" aria-hidden="true"></canvas>
@@ -150,15 +150,15 @@
           <p id="call-status" role="status">The call has not run yet.</p>
           <button id="call-again" class="quiet" type="button">Send the call</button>
         </div>
-        <div class="said claude">
-          <h3>Claude</h3>
+        <div class="said reply">
+          <h3>Your assistant</h3>
           <p>The second one, with 0 points. <mark>“Hurry”</mark> costs the first one 20 points, because pressure is typical for junk mail.</p>
-          <p class="hint">You and Claude are an example here. The call is real, your browser sends it to this server.</p>
+          <p class="hint">You and the assistant are an example here. The call is real, your browser sends it to this server.</p>
         </div>
       </div>
 
       <div class="address">
-        <p>Add this address as an MCP server in Claude, Claude Code, Cursor or VS Code:</p>
+        <p>Claude, ChatGPT, Antigravity, Cursor, VS Code: any app that can add an MCP server takes this address.</p>
         <code data-mcp-url>https://email-subject-check.vercel.app/mcp</code>
         <div class="actions">
           <button type="button" data-copy="mcp-url">Copy address</button>

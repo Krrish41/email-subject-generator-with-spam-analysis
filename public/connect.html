@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Connect the spam check to Claude, Cursor or VS Code</title>
-  <meta name="description" content="Steps to add the subject line check as an MCP server in Claude, Claude Code, Cursor and VS Code, or to run it on your own computer.">
+  <title>Use the spam check in any AI app</title>
+  <meta name="description" content="Steps to add the subject line check as an MCP server in Claude, ChatGPT, Codex, Antigravity, Gemini CLI, Cursor and VS Code, or to run it on your own computer.">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="/fonts/science-gothic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/styles.css">
@@ -16,34 +16,45 @@
     <nav aria-label="Main">
       <a href="/#write">Write</a>
       <a href="/#accuracy">Accuracy</a>
-      <a href="/connect.html" aria-current="page">Use it in Claude</a>
+      <a href="/connect.html" aria-current="page">Use it in any AI app</a>
     </nav>
   </header>
 
   <main class="guide">
     <section class="under-sky">
-      <h1>Use the check in Claude, Cursor or VS Code</h1>
-      <p>These apps can call the check as a tool through MCP, the Model Context Protocol. There is no account and no key.</p>
+      <h1>Use the check in any AI app</h1>
+      <p>Give your app this address. It works wherever the app can add a tool server of its own through MCP, the Model Context Protocol. There is no account and no key.</p>
       <div class="address">
         <code data-mcp-url>https://email-subject-check.vercel.app/mcp</code>
         <button type="button" data-copy="mcp-url">Copy address</button>
       </div>
       <p>Then ask, for example: “Which subject line looks less like spam: Hurry, last seats for Friday, or Two seats left on Friday?” Your app shows a call of <code>compare_subject_lines</code>, and the second line wins: it has 0 points, the first one 20.</p>
+      <nav class="apps" aria-label="Steps for your app">
+        <a href="#claude">Claude</a>
+        <a href="#claude-code">Claude Code</a>
+        <a href="#chatgpt">ChatGPT</a>
+        <a href="#codex">ChatGPT desktop and Codex</a>
+        <a href="#antigravity">Antigravity</a>
+        <a href="#gemini-cli">Gemini CLI</a>
+        <a href="#cursor">Cursor</a>
+        <a href="#vs-code">VS Code</a>
+        <a href="#other">Another app</a>
+      </nav>
     </section>
 
-    <section>
+    <section id="claude">
       <h2>Claude on the web, on the phone and on the desktop</h2>
       <div>
         <ol>
-        <li>Open <a href="https://claude.ai/customize/connectors">Connectors</a> in Claude and choose “Add”, then “Add custom connector”.</li>
-        <li>Paste the address, choose “Continue”, and leave the sign-in method at “No sign-in”.</li>
-        <li>Choose “Add”. In a chat, switch the connector on under “+”, “Connectors”.</li>
+          <li>Open <a href="https://claude.ai/customize/connectors">Connectors</a> in Claude and choose “Add”, then “Add custom connector”.</li>
+          <li>Paste the address, choose “Continue”, and leave the sign-in method at “No sign-in”.</li>
+          <li>Choose “Add”. In a chat, switch the connector on under “+”, “Connectors”.</li>
         </ol>
         <p class="hint">On Team and Enterprise plans an owner adds it for everybody.</p>
       </div>
     </section>
 
-    <section>
+    <section id="claude-code">
       <h2>Claude Code</h2>
       <div>
         <pre><code data-with-url>claude mcp add --scope user --transport http email-subjects https://email-subject-check.vercel.app/mcp</code></pre>
@@ -52,7 +63,47 @@
       </div>
     </section>
 
-    <section>
+    <section id="chatgpt">
+      <h2>ChatGPT on the web</h2>
+      <div>
+        <ol>
+          <li>Open <a href="https://chatgpt.com/plugins">Plugins</a> in ChatGPT, choose the plus button, then “Add custom MCP server”.</li>
+          <li>Enter a name, paste the address as “Server URL”, and choose “No authentication”.</li>
+          <li>Read the warning, tick “I understand and want to continue”, and choose “Create as a plugin”.</li>
+          <li>Install the new plugin. In a chat, type @ and pick it.</li>
+        </ol>
+        <p class="hint">OpenAI offers this for the plans Business, Enterprise and Edu. If you don't see “Add custom MCP server”, your account doesn't have it.</p>
+      </div>
+    </section>
+
+    <section id="codex">
+      <h2>ChatGPT desktop app and Codex</h2>
+      <div>
+        <p>In the app, open “Settings”, “MCP servers”, “Add server”. Enter a name, choose “Streamable HTTP”, paste the address, save, and choose “Restart”. Codex in the terminal and in the editor uses the same settings, and there one command does it:</p>
+        <pre><code data-with-url>codex mcp add email-subjects --url https://email-subject-check.vercel.app/mcp</code></pre>
+        <button type="button" data-copy="block">Copy command</button>
+      </div>
+    </section>
+
+    <section id="antigravity">
+      <h2>Google Antigravity</h2>
+      <div>
+        <p>In the app, open “Plugins”, “Installed” and choose the plus beside “MCP Servers”, then “Custom”. Paste the address as “Server URL”, choose “Continue”, then “Add”. In the terminal:</p>
+        <pre><code data-with-url>agy mcp add --type http email-subjects https://email-subject-check.vercel.app/mcp</code></pre>
+        <button type="button" data-copy="block">Copy command</button>
+      </div>
+    </section>
+
+    <section id="gemini-cli">
+      <h2>Gemini CLI</h2>
+      <div>
+        <pre><code data-with-url>gemini mcp add --scope user --transport http email-subjects https://email-subject-check.vercel.app/mcp</code></pre>
+        <button type="button" data-copy="block">Copy command</button>
+        <p>Google keeps Gemini CLI for companies with Gemini Code Assist and for paid API keys. Private accounts moved to Antigravity in June 2026.</p>
+      </div>
+    </section>
+
+    <section id="cursor">
       <h2>Cursor</h2>
       <div>
         <p>Cursor is now called Grok Build, and the file kept its place. Put this into <code>~/.cursor/mcp.json</code> for all projects, or into <code>.cursor/mcp.json</code> in one project:</p>
@@ -67,31 +118,32 @@
       </div>
     </section>
 
-    <section>
-      <h2>VS Code</h2>
+    <section id="vs-code">
+      <h2>VS Code with GitHub Copilot</h2>
       <div>
-        <p>With GitHub Copilot, put this into a file called <code>.mcp.json</code> in the main folder of your project. Copilot needs the line with <code>tools</code>. Claude Code skips an entry with that line, so use its command from above there.</p>
-        <pre><code data-with-url>{
-  "mcpServers": {
-    "email-subjects": {
-      "type": "http",
-      "url": "https://email-subject-check.vercel.app/mcp",
-      "tools": ["*"]
-    }
-  }
-}</code></pre>
-        <button type="button" data-copy="block">Copy settings</button>
+        <ol>
+          <li>Open the Command Palette and run “MCP: Add Server”.</li>
+          <li>Choose “HTTP”, paste the address, and enter <code>email-subjects</code> as the name.</li>
+          <li>Choose “Global”, then “Copilot Global”, so that it works in all your projects.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="other">
+      <h2>Any other app</h2>
+      <div>
+        <p>Look in its settings for “MCP server”, “connector” or “plugin”, and paste the address there. If it asks for more: the transport is Streamable HTTP, and there is no sign-in.</p>
       </div>
     </section>
 
     <section>
       <h2>On your own computer</h2>
       <div>
-        <p>The four checks also run without this website. You need <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> and Git. The first command downloads the program, the second one adds it to Claude Code:</p>
+        <p>The four checks also run without this website. You need <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> and Git. The first command downloads the program, the second one adds it to Claude Code. In other apps, enter <code>email-subject-mcp</code> as the command of a local server (STDIO).</p>
         <pre><code>uv tool install git+https://github.com/Krrish41/email-subject-generator-with-spam-analysis
 claude mcp add --scope user email-subjects-local -- email-subject-mcp</code></pre>
         <button type="button" data-copy="block">Copy commands</button>
-        <p>For Cursor and VS Code, the <a href="https://github.com/Krrish41/email-subject-generator-with-spam-analysis#on-your-own-computer">README</a> has the lines to change. The four checks send nothing over the internet. Writing new lines needs your own model, and the <a href="https://github.com/Krrish41/email-subject-generator-with-spam-analysis#settings">settings</a> are in the README.</p>
+        <p>The four checks send nothing over the internet. Writing new lines needs your own model, and the <a href="https://github.com/Krrish41/email-subject-generator-with-spam-analysis#settings">settings</a> are in the README.</p>
       </div>
     </section>
 

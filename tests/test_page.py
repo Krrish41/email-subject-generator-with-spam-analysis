@@ -30,4 +30,4 @@ def test_readme_and_connect_page_give_the_same_commands_and_settings():
     on_page = [html.unescape(block) for block in re.findall(r"<pre><code.*?>(.*?)</code>", page, re.DOTALL)]
 
     assert in_readme == on_page
-    assert [list(json.loads(block)) for block in in_readme if block.startswith("{")] == [["mcpServers"]] * 2
+    assert [list(json.loads(block)) for block in in_readme if block.startswith("{")] == [["mcpServers"]]

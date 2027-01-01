@@ -15,7 +15,7 @@ A website, an API and an MCP server that score how spammy an e-mail subject line
 - Counts spam phrases per 100 words in the text of the e-mail.
 - Writes up to five subject lines with IBM Granite from product, audience, tone and, if you have it, the e-mail text. The text check runs while the model is working. The live site uses `granite-4.0-h-micro` on Cloudflare. A copy of your own needs a model (see [Settings](#settings)). Without one the page says so, and everything else works.
 - Scores every written line and puts the lowest score first.
-- Offers the same functions as tools for Claude, Claude Code, Cursor and VS Code.
+- Offers the same functions as tools for any AI app that speaks MCP, such as Claude, ChatGPT, Antigravity, Cursor and VS Code.
 
 The spam check uses rules only. It needs no key and no model, and the same line always gets the same score.
 
@@ -35,6 +35,26 @@ https://email-subject-check.vercel.app/mcp
 claude mcp add --scope user --transport http email-subjects https://email-subject-check.vercel.app/mcp
 ```
 
+**ChatGPT on the web** (plans Business, Enterprise and Edu): open [Plugins](https://chatgpt.com/plugins), choose the plus button, then "Add custom MCP server". Enter a name, paste the address as "Server URL", choose "No authentication", confirm the warning, and choose "Create as a plugin". Install the plugin and pick it in a chat with @.
+
+**ChatGPT desktop app and Codex:** in the app under "Settings", "MCP servers", "Add server", with "Streamable HTTP" and the address, then "Restart". In the terminal:
+
+```bash
+codex mcp add email-subjects --url https://email-subject-check.vercel.app/mcp
+```
+
+**Google Antigravity:** in the app under "Plugins", "Installed", with the plus beside "MCP Servers", then "Custom". In the terminal:
+
+```bash
+agy mcp add --type http email-subjects https://email-subject-check.vercel.app/mcp
+```
+
+**Gemini CLI**, which Google keeps for companies with Gemini Code Assist and for paid API keys:
+
+```bash
+gemini mcp add --scope user --transport http email-subjects https://email-subject-check.vercel.app/mcp
+```
+
 **Cursor**, which is now called Grok Build: put this into `~/.cursor/mcp.json` for all projects, or into `.cursor/mcp.json` in one project.
 
 ```json
@@ -47,19 +67,9 @@ claude mcp add --scope user --transport http email-subjects https://email-subjec
 }
 ```
 
-**VS Code** with GitHub Copilot: put this into `.mcp.json` in the main folder of your project. Copilot needs the line with `tools`. Claude Code skips an entry with that line, so use its command from above there.
+**VS Code** with GitHub Copilot: run "MCP: Add Server" from the Command Palette, choose "HTTP", paste the address, enter `email-subjects` as the name, and choose "Global", then "Copilot Global".
 
-```json
-{
-  "mcpServers": {
-    "email-subjects": {
-      "type": "http",
-      "url": "https://email-subject-check.vercel.app/mcp",
-      "tools": ["*"]
-    }
-  }
-}
-```
+**Any other app:** paste the address where the app adds an MCP server. The transport is Streamable HTTP, and there is no sign-in.
 
 Then ask, for example: "Which subject line looks less like spam: Hurry, last seats for Friday, or Two seats left on Friday?" The app shows a call of `compare_subject_lines`, and the second line wins: it has 0 points, the first one 20.
 
@@ -72,15 +82,7 @@ uv tool install git+https://github.com/Krrish41/email-subject-generator-with-spa
 claude mcp add --scope user email-subjects-local -- email-subject-mcp
 ```
 
-In Cursor and VS Code, write this in place of the lines with `type` and `url`:
-
-```text
-"type": "stdio",
-"command": "email-subject-mcp",
-"args": [],
-```
-
-Remove the last comma in Cursor, where no line follows.
+In other apps, enter `email-subject-mcp` as the command of a local server (STDIO).
 
 ### The tools
 
