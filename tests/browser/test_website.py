@@ -6,6 +6,7 @@ import re
 import socket
 import threading
 import time
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
@@ -121,12 +122,81 @@ def test_only_a_high_score_breaks_the_wire(page):
     expect(page.locator("#spam-count")).to_have_text(str(int(broken_before) + 1))
 
 
+SNAP_IN_PICTURES = """async (perSecond) => {
+    const { Scale } = await import("/scale/scale.js");
+    const canvas = document.createElement("canvas");
+    canvas.style.cssText = "position: fixed; inset: 0; width: 800px; height: 700px";
+    document.body.append(canvas);
+    const nothing = () => {};
+    const scale = await Scale.create(canvas, {
+        still: false,
+        area: () => ({ left: 20, right: 780, top: 20, bottom: 300 }),
+        inbox: () => ({ x: 700, y: 20 }),
+        spamTray: () => ({ left: 300, right: 500, top: 660 }),
+        onSpam: nothing, onInbox: nothing, onImpact: nothing, onGrab: nothing, onBackground: nothing,
+    });
+    scale.wake = nothing;
+    scale.write("Free", true);
+    cancelAnimationFrame(scale.frame);
+    window.requestAnimationFrame = () => 0;
+    scale.isBroken = true;
+    for (const sign of scale.signs) scale.makeBody(sign, sign.x, 60);
+    for (const { wire } of scale.rows) wire.snap(400);
+
+    const pictures = [];
+    for (let i = 1; i <= 0.3 * perSecond; i += 1) {
+        scale.tick((i * 1000) / perSecond);
+        const line = [];
+        const keep = (x, y) => line.push(y);
+        scale.rows[0].wire.trace({ moveTo: keep, quadraticCurveTo: nothing, lineTo: keep });
+        pictures.push({ letter: scale.originOf(scale.signs[0]).y, wire: line[3] });
+    }
+    return pictures;
+}"""
+
+
+def test_letters_and_wire_fall_on_every_picture_and_equally_fast_on_every_screen(browser, address):
+    ends = []
+    for per_second in (60, 144, 360):
+        page = browser.new_page(base_url=address, viewport={"width": 900, "height": 740})
+        page.goto("/")
+        pictures = page.evaluate(SNAP_IN_PICTURES, per_second)
+        page.close()
+        for part in ("letter", "wire"):
+            places = [picture[part] for picture in pictures]
+            late = places[len(places) // 4 :]
+            steps = [after - before for before, after in pairwise(late)]
+            assert min(steps) > 0, (per_second, part)
+            # No picture takes a leap, as it would if several pictures showed the same place.
+            assert max(steps) < 2.5 * sum(steps) / len(steps), (per_second, part)
+        ends.append(pictures[-1])
+    for part in ("letter", "wire"):
+        places = [end[part] for end in ends]
+        assert max(places) - min(places) < 12, (part, places)
+
+
 def test_clean_line_flies_into_the_inbox(page):
     page.emulate_media(reduced_motion="no-preference")
     page.goto("/")
     subject = page.get_by_role("textbox", name="Subject")
     subject.fill("New shoes")
     subject.press("Enter")
+
+    expect(page.locator("#inbox-count")).to_have_text("1")
+
+
+def test_line_flies_later_if_the_letters_are_still_loading(page):
+    def late(route):
+        time.sleep(1)
+        route.fallback()
+
+    page.emulate_media(reduced_motion="no-preference")
+    page.route("**/letters.json", late)
+    page.goto("/")
+    subject = page.get_by_role("textbox", name="Subject")
+    subject.fill("New shoes")
+    subject.press("Enter")
+    expect(page.locator("#inbox-count")).to_have_text("0")
 
     expect(page.locator("#inbox-count")).to_have_text("1")
 

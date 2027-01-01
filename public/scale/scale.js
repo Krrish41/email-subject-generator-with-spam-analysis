@@ -12,7 +12,6 @@ const FLIGHT = 0.72; // seconds
 const PHYSICS_STEP = 1000 / 60;
 const WALL = 10; // pixels between the edge of the canvas and the walls of the heap
 const GLOW_SCALE = 8;
-const SHORTEST_FRAME = 6; // milliseconds, so that a screen with 240 or 360 Hz costs no more than needed
 
 const COLD = { day: [13, 39, 51], night: [226, 235, 239] };
 const COLD_SIDES = {
@@ -289,11 +288,11 @@ export class Scale {
 
   originOf(sign) {
     if (sign.body) {
-      const { position, angle } = sign.body;
+      const place = this.placeInHeap(sign);
       const { x, y } = sign.offset;
       return {
-        x: position.x + x * Math.cos(angle) - y * Math.sin(angle),
-        y: position.y + x * Math.sin(angle) + y * Math.cos(angle),
+        x: place.x + x * Math.cos(place.turn) - y * Math.sin(place.turn),
+        y: place.y + x * Math.sin(place.turn) + y * Math.cos(place.turn),
       };
     }
     const row = this.rows[sign.row];
@@ -445,8 +444,23 @@ export class Scale {
     Composite.add(this.engine.world, this.walls);
   }
 
+  /** The heap moves in fixed steps. Between two of them a letter is on its way from the last place to the next. */
+  placeInHeap({ body, before }) {
+    const share = this.owed / PHYSICS_STEP;
+    return {
+      x: before.x + (body.position.x - before.x) * share,
+      y: before.y + (body.position.y - before.y) * share,
+      turn: before.turn + (body.angle - before.turn) * share,
+    };
+  }
+
+  keepPlace(sign) {
+    if (sign.body) sign.before = { x: sign.body.position.x, y: sign.body.position.y, turn: sign.body.angle };
+  }
+
   moveHeap() {
     const { Engine, Body } = window.Matter;
+    for (const sign of this.signs) this.keepPlace(sign);
     Engine.update(this.engine, PHYSICS_STEP);
     const { width, height, tray, grip } = this;
     for (const { body } of this.signs) {
@@ -458,6 +472,7 @@ export class Scale {
       const top = Math.min(...this.signs.map((sign) => (sign.body && sign.body !== body ? sign.body.bounds.min.y : height)));
       Body.setPosition(body, { x: clamp(x, WALL + 20, width - WALL - 20), y: top - this.goalSize / 2 });
       Body.setVelocity(body, { x: 0, y: 0 });
+      this.keepPlace(body.sign);
     }
   }
 
@@ -493,6 +508,7 @@ export class Scale {
     sign.bodySize = size;
     sign.flight = null;
     body.sign = sign;
+    this.keepPlace(sign);
     Composite.add(this.engine.world, body);
   }
 
@@ -544,7 +560,8 @@ export class Scale {
     for (const sign of this.signs) {
       const at = this.originOf(sign);
       if (sign.body) {
-        sign.turn = Math.atan2(Math.sin(sign.body.angle), Math.cos(sign.body.angle));
+        const { turn } = this.placeInHeap(sign);
+        sign.turn = Math.atan2(Math.sin(turn), Math.cos(turn));
         sign.x = at.x;
         sign.y = at.y;
         sign.onWire = 0;
@@ -641,10 +658,6 @@ export class Scale {
 
   tick(time) {
     this.frame = 0;
-    if (this.lastTime && time - this.lastTime < SHORTEST_FRAME) {
-      this.frame = requestAnimationFrame((next) => this.tick(next));
-      return;
-    }
     const seconds = this.lastTime ? Math.min((time - this.lastTime) / 1000, 0.034) : 1 / 60;
     this.lastTime = time;
     if (!this.still) this.move(seconds);
@@ -696,6 +709,7 @@ export class Scale {
       for (const row of this.rows) row.wire.mend();
       this.snap();
       for (let i = 0; i < 260; i += 1) this.moveHeap();
+      for (const sign of this.signs) this.keepPlace(sign);
       for (let i = 0; i < 200; i += 1) for (const { wire } of this.rows) wire.move(1 / 60);
     } else {
       for (let i = 0; i < 150; i += 1) this.moveWires(1 / 60);
@@ -877,7 +891,7 @@ export class Scale {
   shape(sign) {
     const { letters } = this;
     const size = (sign.body ? sign.bodySize : this.size) * sign.scale;
-    const turn = sign.body ? sign.body.angle : sign.turn;
+    const turn = sign.body ? this.placeInHeap(sign).turn : sign.turn;
     const at = sign.body ? this.originOf(sign) : { x: sign.x, y: sign.y };
     const cos = Math.cos(turn);
     const sin = Math.sin(turn);

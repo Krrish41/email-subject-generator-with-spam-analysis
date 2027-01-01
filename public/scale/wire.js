@@ -3,7 +3,7 @@
 const NODES = 73;
 const WAVE_SPEED = 250; // nodes per second
 const DAMPING = 5.5;
-const STEP = 1 / 300; // seconds, short enough for the wave speed
+const LONGEST_STEP = 1 / 300; // seconds, short enough for the wave speed
 const ROPE_STEP = 1 / 120;
 
 export class Wire {
@@ -63,7 +63,10 @@ export class Wire {
       const back = (i < cut ? -1 : 1) * 5 * Math.exp(-Math.abs(i - cut) / 9);
       return { x: i * gap, y, oldX: i * gap - back, oldY: y - this.speed[i] / 120 };
     });
-    this.ends = { left: points.slice(0, cut), right: points.slice(cut).reverse(), gap, time: 0 };
+    // The ends at the walls never move.
+    for (const held of [points[0], points[NODES - 1]]) Object.assign(held, { oldX: held.x, oldY: held.y });
+    // The first step is owed at once, because before it there is no last place to come from.
+    this.ends = { left: points.slice(0, cut), right: points.slice(cut).reverse(), gap, time: 0, owed: ROPE_STEP };
   }
 
   mend() {
@@ -77,16 +80,17 @@ export class Wire {
       this.moveEnds(seconds);
       return;
     }
-    const steps = Math.max(1, Math.round(seconds / STEP));
+    const steps = Math.max(1, Math.ceil(seconds / LONGEST_STEP));
+    const time = seconds / steps;
     const stiffness = WAVE_SPEED * WAVE_SPEED;
     const { sag, speed, load } = this;
     let energy = 0;
     for (let step = 0; step < steps; step += 1) {
       for (let i = 1; i < NODES - 1; i += 1) {
         const pull = stiffness * (sag[i - 1] - 2 * sag[i] + sag[i + 1]) + load[i];
-        speed[i] += (pull - DAMPING * speed[i]) * STEP;
+        speed[i] += (pull - DAMPING * speed[i]) * time;
       }
-      for (let i = 1; i < NODES - 1; i += 1) sag[i] += speed[i] * STEP;
+      for (let i = 1; i < NODES - 1; i += 1) sag[i] += speed[i] * time;
     }
     for (let i = 1; i < NODES - 1; i += 1) energy = Math.max(energy, Math.abs(speed[i]));
     this.rest = energy;
@@ -96,8 +100,9 @@ export class Wire {
     const { ends } = this;
     ends.time += seconds;
     this.rest = ends.time < 3.5 ? 100 : 0;
-    const steps = Math.max(1, Math.round(seconds / ROPE_STEP));
-    for (let step = 0; step < steps; step += 1) {
+    ends.owed += seconds;
+    while (ends.owed >= ROPE_STEP) {
+      ends.owed -= ROPE_STEP;
       for (const rope of [ends.left, ends.right]) {
         for (let i = 1; i < rope.length; i += 1) {
           const p = rope[i];
@@ -130,7 +135,10 @@ export class Wire {
   /** Adds the wire to the current path of a canvas. */
   trace(context) {
     if (this.ends) {
-      for (const rope of [this.ends.left, this.ends.right]) traceThrough(context, rope);
+      // Between two steps each point is on its way from the last place to the next.
+      const share = Math.min(this.ends.owed / ROPE_STEP, 1);
+      const between = ({ x, y, oldX, oldY }) => ({ x: oldX + (x - oldX) * share, y: oldY + (y - oldY) * share });
+      for (const rope of [this.ends.left, this.ends.right]) traceThrough(context, rope.map(between));
       return;
     }
     const gap = this.width / (NODES - 1);

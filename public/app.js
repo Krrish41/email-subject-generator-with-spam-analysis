@@ -163,11 +163,15 @@ const checkText = watchField(textInput, "/api/check-email", "text", showText, ()
 
 subjectInput.addEventListener("input", () => scale?.write(subjectInput.value));
 
+// The letters need a moment to load. Whoever is faster gets the flight as soon as they are there.
+let isWaitingToSend = false;
 desk.addEventListener("submit", async (event) => {
   event.preventDefault();
   takeOver();
+  const isEarly = !scale;
+  isWaitingToSend = isEarly;
   await checkSubject();
-  scale?.send();
+  if (!isEarly) scale.send();
 });
 
 // ------------------------------------------------------------------ the scene
@@ -393,8 +397,10 @@ try {
   console.error(error);
 }
 if (scale) setUpExamples();
-if (scale && !wantsStillness.matches && document.activeElement !== subjectInput) {
+if (scale && !wantsStillness.matches && !isWaitingToSend && document.activeElement !== subjectInput) {
   play();
 } else {
-  checkSubject();
+  await checkSubject();
+  if (isWaitingToSend) scale?.send();
+  isWaitingToSend = false;
 }
