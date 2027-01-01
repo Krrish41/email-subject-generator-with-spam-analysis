@@ -179,6 +179,7 @@ Some files are made by scripts:
 | `scripts/build_font.py` | The font with fewer characters and axes, and the outlines of the letters |
 | `scripts/build_sky.py` | The sky in three lights |
 | `scripts/measure_spam.py corpus --page` | The result of each of the 1,674 tested mails, one stroke for each on the page |
+| `scripts/write_example.py` | The five example lines beside the form, a real answer of the model with its date |
 
 ## Settings
 

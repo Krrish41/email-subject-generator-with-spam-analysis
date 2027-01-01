@@ -2,6 +2,7 @@
 # Uses an installed Edge or Chrome: BROWSER_CHANNEL=chrome. The default is msedge.
 import json
 import os
+import re
 import socket
 import threading
 import time
@@ -161,6 +162,7 @@ def test_page_without_a_model_says_so_and_still_checks(page, monkeypatch):
 
     expect(page.locator("#writer-status")).to_contain_text("isn't connected to a model yet")
     expect(page.locator("#write-form")).to_be_hidden()
+    expect(page.locator("#lines-title")).to_have_text("An example from Granite")
     expect(page.locator("#score")).to_have_text("100")
 
 
@@ -174,6 +176,63 @@ def test_written_lines_are_sorted_and_html_from_the_model_stays_text(page):
     )
     expect(page.locator("#written-by")).to_contain_text("granite-test")
     assert page.locator("#lines img").count() == 0
+
+
+def test_example_makes_room_for_the_lines_of_the_visitor(page):
+    page.emulate_media(reduced_motion="no-preference")
+    page.set_viewport_size({"width": 1280, "height": 900})
+    page.goto("/")
+    answers = []
+    page.route("**/api/write", answers.append)
+    lines = page.locator("#lines li")
+    title = page.locator("#lines-title")
+    page.locator("#write").scroll_into_view_if_needed()
+    expect(title).to_have_text("An example from Granite")
+    expect(lines).to_have_count(5)
+    expect(lines.last).to_have_css("opacity", "1")
+    example = lines.first.locator(".subject").inner_text()
+
+    def ask():
+        page.get_by_label("What is the e-mail about?").fill("Pottery course")
+        page.get_by_role("button", name="Write five lines").click()
+        expect(title).to_have_text("Granite is writing your lines")
+        expect(lines.first).to_have_css("opacity", "0")
+
+    ask()
+    answers.pop().fulfill(status=429, json={"detail": "Used up for today."})
+    expect(page.locator("#write-message")).to_have_text("Used up for today.")
+    expect(title).to_have_text("An example from Granite")
+    expect(lines.first.locator(".subject")).to_have_text(example)
+    expect(lines.first).to_have_css("opacity", "1")
+
+    ask()
+    line = {"subject": "Clay", "score": 0, "risk": "low", "findings": [], "advice": []}
+    answers.pop().fulfill(
+        json={"subjects": [line], "notes": [], "model": "m", "provider": "p", "seconds": 1}
+    )
+    expect(title).to_have_text("Your lines")
+    expect(lines).to_have_text([re.compile("Clay")])
+    expect(lines.first).to_have_css("opacity", "1")
+    expect(page.locator("#write-message")).to_be_hidden()
+
+
+def test_empty_topic_is_named_under_its_field_until_it_is_filled(page):
+    page.goto("/")
+    page.route("**/api/write", lambda route: pytest.fail("an empty form was sent"))
+    topic = page.get_by_label("What is the e-mail about?")
+    problem = page.locator("#product-problem")
+    for text in ("", "  a  "):
+        topic.fill(text)
+        page.get_by_role("button", name="Write five lines").click()
+        expect(problem).to_have_text("Say in a few words what the e-mail is about.")
+        expect(topic).to_be_focused()
+        expect(topic).to_have_attribute("aria-invalid", "true")
+        expect(topic).to_have_accessible_description("Say in a few words what the e-mail is about.")
+
+    topic.press_sequentially("bc")
+
+    expect(problem).to_be_hidden()
+    expect(topic).not_to_have_attribute("aria-invalid", "true")
 
 
 def test_tone_is_chosen_by_click_or_arrow_key_and_sent(page):

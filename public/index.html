@@ -72,18 +72,19 @@
     </section>
 
     <section id="write" class="write">
-      <h2>Let IBM Granite write five lines</h2>
-      <p id="writer-status" role="status">Checking whether a model is connected.</p>
-      <div id="writer" hidden>
-        <form id="write-form">
+      <div>
+        <h2>Let IBM Granite write five lines</h2>
+        <p id="writer-status" role="status">Checking whether a model is connected.</p>
+        <form id="write-form" novalidate hidden>
           <p>An AI model writes them, so read them before you send. Every line goes on the same scale as yours.</p>
           <label>
             <span>What is the e-mail about?</span>
-            <input name="product" required minlength="3" maxlength="300" placeholder="Evening pottery course, starts 6 March">
+            <input name="product" required minlength="3" maxlength="300" aria-describedby="product-problem" placeholder="Stargazing evening on 6 March">
           </label>
+          <p id="product-problem" class="problem"></p>
           <label>
             <span>Who receives it?</span>
-            <input name="audience" maxlength="200" placeholder="Adults who have never tried it">
+            <input name="audience" maxlength="200" placeholder="Families with children">
           </label>
           <fieldset>
             <legend>Tone</legend>
@@ -94,14 +95,20 @@
               <label><input type="radio" name="tone" value="playful"><span>Playful</span></label>
             </div>
           </fieldset>
-          <button id="write-button" type="submit">Write five lines</button>
+          <div aria-live="polite">
+            <button id="write-button" type="submit">Write five lines</button>
+            <p id="write-message" class="message" hidden></p>
+          </div>
           <p class="hint">If you pasted the e-mail text above, Granite reads its first 3,000 characters too. All of this goes to the host of the model, which is named under the lines.</p>
         </form>
-        <div class="written" aria-live="polite">
-          <p id="write-message" class="message" hidden></p>
+      </div>
+      <div id="written" class="written">
+        <p id="lines-title"></p>
+        <div class="on-wires">
+          <canvas id="line-wires" aria-hidden="true"></canvas>
           <ol id="lines" class="lines"></ol>
-          <p id="written-by" class="hint"></p>
         </div>
+        <p id="written-by" class="hint"></p>
       </div>
     </section>
 

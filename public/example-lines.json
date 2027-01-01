@@ -1,0 +1,52 @@
+{
+  "written_on": "2027-01-01",
+  "request": {
+    "product": "Stargazing evening on 6 March",
+    "audience": "Families with children",
+    "tone": "plain"
+  },
+  "result": {
+    "subjects": [
+      {
+        "subject": "Stargazing family event on 6 March",
+        "score": 0,
+        "risk": "low",
+        "findings": [],
+        "advice": []
+      },
+      {
+        "subject": "Discover the night sky together",
+        "score": 0,
+        "risk": "low",
+        "findings": [],
+        "advice": []
+      },
+      {
+        "subject": "Fun stargazing activity for families",
+        "score": 0,
+        "risk": "low",
+        "findings": [],
+        "advice": []
+      },
+      {
+        "subject": "Learn astronomy with your kids",
+        "score": 0,
+        "risk": "low",
+        "findings": [],
+        "advice": []
+      },
+      {
+        "subject": "Enjoy the stars on 6 March",
+        "score": 0,
+        "risk": "low",
+        "findings": [],
+        "advice": []
+      }
+    ],
+    "email_check": null,
+    "notes": [],
+    "model": "granite-4.0-h-micro",
+    "provider": "Cloudflare Workers AI",
+    "seconds": 1.95
+  }
+}

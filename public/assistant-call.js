@@ -1,7 +1,7 @@
 // Shows how an assistant asks the MCP server. The call is a real one, sent by this page to /mcp.
 
 import { ApiError, byId, callApi, wantsStillness } from "/api.js";
-import { Wire } from "/scale/wire.js";
+import { drawHotWeight, Wire } from "/scale/wire.js";
 
 const SUBJECTS = ["Hurry, last seats for Friday", "Two seats left on Friday"];
 const CALL = {
@@ -79,15 +79,7 @@ class CallWire {
     context.strokeStyle = "#dfeaee";
     context.lineWidth = 2.5;
     context.stroke();
-    if (!packet?.x) return;
-    const y = wire.y + wire.sagAt(packet.x) - 9;
-    const light = context.createRadialGradient(packet.x, y, 0, packet.x, y, 60);
-    light.addColorStop(0, `rgb(${packet.colour} / 0.75)`);
-    light.addColorStop(1, `rgb(${packet.colour} / 0)`);
-    context.fillStyle = light;
-    context.fillRect(packet.x - 60, y - 60, 120, 120);
-    context.fillStyle = `rgb(${packet.colour})`;
-    context.fillRect(packet.x - 16, y - 9, 32, 17);
+    if (packet?.x) drawHotWeight(context, wire, packet.x, packet.colour);
   }
 }
 

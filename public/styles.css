@@ -170,6 +170,11 @@ textarea {
   opacity: 1;
 }
 
+[aria-invalid="true"] {
+  border-color: var(--color-iron-dark);
+  box-shadow: inset 0 0 0 1px var(--color-iron-dark);
+}
+
 button {
   min-height: var(--target);
   padding: 0.6rem 1.25rem;
@@ -625,11 +630,13 @@ mark {
 /* ------------------------------------------------------------------ five lines */
 
 .write {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 3rem clamp(2rem, 6vw, 6rem);
   background: var(--color-morning);
 }
 
-.write > p {
-  max-width: 60ch;
+#writer-status {
   margin-top: 1rem;
 }
 
@@ -641,17 +648,10 @@ mark {
   color: #34505e;
 }
 
-#writer {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-  gap: 2rem clamp(2rem, 6vw, 6rem);
-  margin-top: 2rem;
-}
-
 #write-form {
   display: grid;
   gap: 1rem;
-  align-content: start;
+  margin-top: 2rem;
 }
 
 #write-form > label span,
@@ -660,6 +660,16 @@ mark {
   margin-bottom: 0.35rem;
   padding: 0;
   font-weight: 600;
+}
+
+#write-form .problem {
+  margin-top: -0.6rem;
+  color: var(--color-iron-dark);
+  font-weight: 600;
+}
+
+#write-form .problem:empty {
+  display: none;
 }
 
 #write-form fieldset {
@@ -734,17 +744,57 @@ mark {
   font-weight: 800;
 }
 
-#write-button {
-  justify-self: start;
+.written {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  container-type: inline-size;
+}
+
+#lines-title {
+  font-weight: 600;
+}
+
+/* The canvas draws the wire under each line and needs some room for the last one to hang. */
+.on-wires {
+  position: relative;
+  padding-bottom: 2rem;
+}
+
+.on-wires canvas {
+  position: absolute;
+  inset: 0 calc(-1 * var(--edge));
+  width: calc(100% + 2 * var(--edge));
+  height: 100%;
+  pointer-events: none;
+}
+
+.lines {
+  display: grid;
+  height: 100%;
 }
 
 .lines li {
   display: grid;
-  grid-template-columns: 6.25rem minmax(0, 1fr) auto;
+  grid-template-columns: 7rem minmax(0, 1fr) auto;
   gap: 0.25rem 1.25rem;
-  align-items: center;
-  padding-block: 1rem;
-  border-bottom: 2px solid var(--color-text);
+  align-items: end;
+  padding-block: 1.5rem 0.6rem;
+}
+
+@container (max-width: 42rem) {
+  .lines li {
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+  }
+
+  .lines .actions {
+    grid-column: 2;
+    margin-top: 0.5rem;
+  }
+}
+
+.is-empty .lines li,
+.is-empty #written-by {
+  opacity: 0;
 }
 
 .lines .rating {
@@ -761,6 +811,7 @@ mark {
 }
 
 .lines .subject {
+  justify-self: start;
   font-size: clamp(1.375rem, 1rem + 1.3vw, 2.25rem);
   font-weight: 300;
   line-height: 1.15;
@@ -779,13 +830,10 @@ mark {
 }
 
 .message {
-  margin-bottom: 1rem;
+  margin-top: 0.75rem;
   font-weight: 600;
 }
 
-#written-by {
-  margin-top: 1rem;
-}
 
 /* ------------------------------------------------------------------ 1,674 mails */
 
@@ -960,7 +1008,7 @@ footer {
 
 @media (max-width: 56rem) {
   .reasons,
-  #writer,
+  .write,
   .limits,
   .talk {
     grid-template-columns: minmax(0, 1fr);
@@ -987,12 +1035,10 @@ footer {
     height: 15rem;
   }
 
-  .lines li {
-    grid-template-columns: 6.25rem minmax(0, 1fr);
-  }
-
-  .lines .actions {
-    grid-column: 2;
+  /* Below the form, the example is only a short look at what comes. */
+  .is-example .lines .actions,
+  .is-example .lines li:nth-child(n + 4) {
+    display: none;
   }
 }
 

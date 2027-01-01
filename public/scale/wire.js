@@ -138,6 +138,18 @@ export class Wire {
   }
 }
 
+/** Draws a glowing weight that stands on the wire. `colour` is "red green blue". */
+export function drawHotWeight(context, wire, x, colour) {
+  const y = wire.y + wire.sagAt(x) - 9;
+  const light = context.createRadialGradient(x, y, 0, x, y, 60);
+  light.addColorStop(0, `rgb(${colour} / 0.75)`);
+  light.addColorStop(1, `rgb(${colour} / 0)`);
+  context.fillStyle = light;
+  context.fillRect(x - 60, y - 60, 120, 120);
+  context.fillStyle = `rgb(${colour})`;
+  context.fillRect(x - 16, y - 9, 32, 17);
+}
+
 function traceThrough(context, points) {
   context.moveTo(points[0].x, points[0].y);
   for (let i = 1; i < points.length - 1; i += 1) {

@@ -2,6 +2,7 @@ import { ApiError, byId, callApi, element, showRisk, showWeight, wantsStillness 
 import { showCall } from "/assistant-call.js";
 import { copyOnClick, showOwnAddress } from "/copy.js";
 import { Examples } from "/examples.js";
+import { LineWires } from "/scale/line-wires.js";
 import { showMails } from "/scale/mails.js";
 import { Scale } from "/scale/scale.js";
 
@@ -15,11 +16,14 @@ const subjectInput = byId("subject");
 const textInput = byId("email-text");
 const checkMessage = byId("check-message");
 const examplesButton = byId("examples");
-const writer = byId("writer");
 const writerStatus = byId("writer-status");
 const writeForm = byId("write-form");
+const productInput = writeForm.elements.product;
 const writeButton = byId("write-button");
 const writeMessage = byId("write-message");
+const written = byId("written");
+const linesTitle = byId("lines-title");
+const lineWires = new LineWires(written, byId("line-wires"), byId("lines"));
 
 let scale = null;
 let examples = null;
@@ -263,6 +267,7 @@ function takeOver() {
 
 function lineItem(result) {
   const item = element("li");
+  item.dataset.points = result.score;
   const rating = element("span", "rating", result.score);
   const risk = element("span");
   showWeight(rating, result.score);
@@ -296,11 +301,43 @@ function showWriteMessage(text) {
   writeMessage.hidden = !text;
 }
 
+/** Real lines of the model, written by scripts/write_example.py. They stand here until the visitor asks for own ones. */
+async function showExample() {
+  const { request, result, written_on: day } = await callApi("/example-lines.json");
+  if (written.ariaLive) return;
+  const date = new Date(day).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  written.classList.add("is-example");
+  linesTitle.textContent = "An example from Granite";
+  byId("written-by").textContent = `Written by ${result.model} on ${result.provider} on ${date} for “${request.product}”.`;
+  lineWires.show(result.subjects.map(lineItem), { atFirstSight: true });
+}
+
+const hasProduct = () => productInput.value.trim().length >= productInput.minLength;
+
+function showProductProblem(text) {
+  byId("product-problem").textContent = text;
+  if (text) productInput.setAttribute("aria-invalid", "true");
+  else productInput.removeAttribute("aria-invalid");
+}
+
+productInput.addEventListener("input", () => hasProduct() && showProductProblem(""));
+
 writeForm.addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (!hasProduct()) {
+    showProductProblem("Say in a few words what the e-mail is about.");
+    productInput.focus();
+    return;
+  }
   const fields = new FormData(writeForm);
+  const titleBefore = linesTitle.textContent;
+  written.ariaLive = "polite";
   writeButton.disabled = true;
-  showWriteMessage("Granite is writing. This takes a few seconds.");
+  showWriteMessage("");
+  linesTitle.textContent = "Granite is writing your lines";
+  // On a phone the wires lie below the form, so the button moves to the top and they come into view.
+  if (written.offsetTop > writeButton.offsetTop) writeButton.scrollIntoView();
+  const wiresAreEmpty = lineWires.letGo();
   try {
     const result = await callApi(
       "/api/write",
@@ -312,10 +349,16 @@ writeForm.addEventListener("submit", async (event) => {
       },
       AbortSignal.timeout(WRITE_TIMEOUT_MS),
     );
+    await wiresAreEmpty;
     showWriteMessage(result.notes.join(" "));
-    byId("lines").replaceChildren(...result.subjects.map(lineItem));
+    written.classList.remove("is-example");
+    linesTitle.textContent = "Your lines";
+    lineWires.show(result.subjects.map(lineItem));
     byId("written-by").textContent = `Written by ${result.model} on ${result.provider} in ${result.seconds} seconds.`;
   } catch (error) {
+    await wiresAreEmpty;
+    linesTitle.textContent = titleBefore;
+    lineWires.land();
     if (!(error instanceof ApiError)) throw error;
     showWriteMessage(error.message);
   } finally {
@@ -326,7 +369,7 @@ writeForm.addEventListener("submit", async (event) => {
 async function showWriter() {
   try {
     const status = await callApi("/api/status");
-    writer.hidden = !status.writer_available;
+    writeForm.hidden = !status.writer_available;
     writerStatus.hidden = status.writer_available;
     writerStatus.textContent = "The writer isn't connected to a model yet. The spam check works without it.";
   } catch (error) {
@@ -339,6 +382,7 @@ async function showWriter() {
 
 showOwnAddress();
 showWriter();
+showExample();
 showMails();
 showCall();
 checkText();

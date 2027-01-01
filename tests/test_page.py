@@ -5,6 +5,8 @@ import json
 import re
 from pathlib import Path
 
+from email_subjects.spam import score_subject
+
 ROOT = Path(__file__).parents[1]
 PUBLIC = ROOT / "public"
 
@@ -19,6 +21,17 @@ def test_numbers_on_the_page_are_the_measured_ones():
         assert int(count) == len(mails[name])
         assert share == f"{100 * mails[name].count('1') / len(mails[name]):.1f}"
     assert f"{sum(map(len, mails.values())):,} in all" in page
+
+
+def test_example_lines_belong_to_the_texts_in_the_form_and_to_the_rules_of_today():
+    page = (PUBLIC / "index.html").read_text(encoding="utf-8")
+    example = json.loads((PUBLIC / "example-lines.json").read_text(encoding="utf-8"))
+
+    assert f'placeholder="{example["request"]["product"]}"' in page
+    assert f'placeholder="{example["request"]["audience"]}"' in page
+    subjects = example["result"]["subjects"]
+    assert len(subjects) == 5
+    assert [score_subject(line["subject"]).model_dump() for line in subjects] == subjects
 
 
 def test_readme_and_connect_page_give_the_same_commands_and_settings():
