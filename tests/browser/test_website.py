@@ -207,9 +207,7 @@ def test_example_makes_room_for_the_lines_of_the_visitor(page):
 
     ask()
     line = {"subject": "Clay", "score": 0, "risk": "low", "findings": [], "advice": []}
-    answers.pop().fulfill(
-        json={"subjects": [line], "notes": [], "model": "m", "provider": "p", "seconds": 1}
-    )
+    answers.pop().fulfill(json={"subjects": [line], "notes": [], "model": "m", "provider": "p", "seconds": 1})
     expect(title).to_have_text("Your lines")
     expect(lines).to_have_text([re.compile("Clay")])
     expect(lines.first).to_have_css("opacity", "1")
