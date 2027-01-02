@@ -230,4 +230,8 @@ The browser tests use an installed Edge, or Chrome with `BROWSER_CHANNEL=chrome`
 - A small model can still write a line that doesn't fit or adds a detail you never gave, and its German has mistakes. Read the lines before you send them.
 - A text from somebody else can still steer the lines, because the search for hidden orders misses some. Lines about passwords and locked accounts are never shown, also if your e-mail really is about them.
 
+## History
+
+The project began on 5 July 2025 as a [Gradio app of 45 lines](https://github.com/Krrish41/email-subject-generator-with-spam-analysis/tree/872674b91190dad461c5d6bc14e37416f3d2e8ed) that wrote a subject line for a pasted e-mail. The [first spam score](https://github.com/Krrish41/email-subject-generator-with-spam-analysis/tree/2ec845e8ca83d8ffc4fe56eced4e4ebc83c5fd00), a list of trigger words, came on 2 November 2025. The website, the API and the MCP server followed in December 2026.
+
 [MIT license](LICENSE)
